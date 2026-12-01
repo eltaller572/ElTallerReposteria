@@ -29,7 +29,7 @@ var S = {
   ticket: [], pago: 'efectivo',
   ultimo: null,           // resultado de la última venta
   periodo: 'hoy', desde: '', hasta: '',
-  ses: [], inv: [], perfiles: [], nom: {}, rv: [], rc: [], costos: [], hist: [], ventas: [], pedidos: [], saldoPend: 0,
+  ses: [], inv: [], perfiles: [], nom: {}, rv: [], rc: [], rp: [], vendido: [], costos: [], hist: [], ventas: [], pedidos: [], saldoPend: 0,
   // sucursales
   suc: null,              // sucursal en la que se está trabajando
   sucs: [], misSucs: [],  // todas las sucursales / las que puede usar esta persona
@@ -160,7 +160,7 @@ function promoCampos(e){
   var sel = !e.promo_tipo ? '' : (e.promo_tipo === 'nxm' ? (e.promo_n === 2 && e.promo_m === 1 ? '2x1' : (e.promo_n === 3 && e.promo_m === 2 ? '3x2' : 'nxm')) : e.promo_tipo);
   var op = [['','Sin promoción'],['2x1','2x1'],['3x2','3x2'],['nxm','Otra: lleva / paga'],['porcentaje','% de descuento'],['precio','Precio especial']];
   return '<div class="fld"><label for="prT">Promoción</label><select id="prT" data-a="prTipo">' + op.map(function(o){ return '<option value="' + o[0] + '"' + (sel === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-    '<div class="note">La caja la aplica sola al cobrar. Aparece anunciada en el sitio.</div></div>' +
+    '<div class="note">Aparece anunciada en el sitio.</div></div>' +
     '<div class="grid2' + (sel === 'nxm' ? '' : ' hidden') + '" id="prNxm"><div class="fld"><label for="prN">Lleva</label><input id="prN" type="number" min="2" max="10" value="' + esc(e.promo_n || 4) + '"></div><div class="fld"><label for="prM">Paga</label><input id="prM" type="number" min="1" max="9" value="' + esc(e.promo_m || 3) + '"></div></div>' +
     '<div class="fld' + (sel === 'porcentaje' || sel === 'precio' ? '' : ' hidden') + '" id="prVal"><label for="prV" id="prVl">' + (sel === 'precio' ? 'Precio especial' : 'Porcentaje de descuento') + '</label><input id="prV" type="text" inputmode="decimal" value="' + esc(e.promo_valor) + '"></div>';
 }
@@ -349,12 +349,11 @@ async function accionLogin(a){
 /* Pestañas agrupadas: arriba van los grupos y, debajo, las partes de cada grupo.
    [id de la vista, nombre, solo Administrador] */
 var GRUPOS_TAB = [
-  ['Pedidos',  [['enlinea','En línea'],['pedidos','Pedidos de pastel']]],
-  ['Caja',     [['caja','Cobrar'],['ventas','Ventas de hoy'],['corte','Corte']]],
-  ['Menú',     [['dia','Menú del día'],['bebidas','Bebidas y desayunos']]],
+  ['Pedidos',  [['enlinea','En línea'],['pedidos','Pedidos de pastel'],['vendido','Vendido hoy']]],
+  ['Menú',     [['dia','Menú del día'],['bebidas','Bebidas'],['desayunos','Desayunos'],['bowls','Bowls']]],
   ['Pasteles', [['catalogo','Catálogo',1],['pasteles','Personalizador']]],
   ['Merch',    [['merch','Merch',1]]],
-  ['Página',   [['pagina','Textos y fotos',1],['experiencias','Experiencias',1]]],
+  ['Página',   [['pagina','Textos y fotos',1],['experiencias','Experiencias',1],['apariencia','Apariencia',1]]],
   ['Resumen',  [['resumen','Resumen',1],['historial','Historial de cambios',1]]],
   ['Ajustes',  [['equipo','Equipo',1],['sucursales','Sucursales',1]]]
 ];
@@ -593,12 +592,21 @@ async function cargarMenu(){
   await E.cargarCostosOk();
   await E.cargarNombres();
 }
+/* Cada producto del menú pertenece a un apartado: Bebidas, Desayunos o Bowls */
+function grupoDe(m){ return (m.tipo === 'comida' || m.seccion === 'Desayunos') ? 'desayunos' : (m.tipo === 'bowl' || m.seccion === 'Bowls') ? 'bowls' : 'bebidas'; }
+function grupoTab(){ return S.tab === 'desayunos' || S.tab === 'bowls' ? S.tab : 'bebidas'; }
+var GRUPO_MENU = {
+  bebidas:   {t:'Bebidas',   tipo:'bebida', sec:'',          ayuda:'Café, matcha, frappés, smoothies… Se ven en el apartado "Bebidas" de la página, separadas por sección.'},
+  desayunos: {t:'Desayunos', tipo:'comida', sec:'Desayunos', ayuda:'Se ven en el apartado "Desayunos" de la página. Los que tienen foto también salen en "Recién salido del horno".'},
+  bowls:     {t:'Bowls',     tipo:'bowl',   sec:'Bowls',     ayuda:'Se ven en el apartado "Bowls" de la página. Los que tienen foto también salen en "Recién salido del horno".'}
+};
+function menuDelGrupo(){ var g = grupoTab(); return S.menu.filter(function(m){ return grupoDe(m) === g; }); }
 function secciones(){
-  var s = []; S.menu.forEach(function(m){ if(s.indexOf(m.seccion) < 0) s.push(m.seccion); }); return s;
+  var s = []; menuDelGrupo().forEach(function(m){ if(s.indexOf(m.seccion) < 0) s.push(m.seccion); }); return s;
 }
 function menuForm(m){
-  var e = m || {};
-  return '<div class="' + (m ? 'inline' : 'form') + '">' + (m ? '' : '<h3>Agregar al menú de bebidas</h3>') +
+  var G = GRUPO_MENU[grupoTab()], e = m || {seccion:G.sec, tipo:G.tipo};
+  return '<div class="' + (m ? 'inline' : 'form') + '">' + (m ? '' : '<h3>Agregar a ' + G.t + '</h3>') +
     '<div class="grid2">' +
     '<div class="fld"><label for="mSec">Sección</label><input id="mSec" type="text" list="mSecL" maxlength="40" value="' + esc(e.seccion) + '"><datalist id="mSecL">' + secciones().map(function(s){ return '<option value="' + esc(s) + '">'; }).join('') + '</datalist></div>' +
     '<div class="fld"><label for="mNom">Nombre</label><input id="mNom" type="text" maxlength="80" value="' + esc(e.nombre) + '"></div>' +
@@ -612,12 +620,13 @@ function menuForm(m){
     '<div class="acts"><button class="btn-o" data-a="cerrar">Cancelar</button><button class="btn-r" data-a="' + (m ? 'menuEdit' : 'menuNuevo') + '"' + (m ? ' data-id="' + m.id + '"' : '') + '>Guardar</button></div></div>';
 }
 function vistaBebidas(){
-  var h = '<h2 style="margin-bottom:6px">Bebidas y desayunos</h2><p style="margin:0 0 14px;color:#5c4f4c">Los productos de la sección "Desayunos" aparecen en "Recién salido del horno" del sitio (los que tienen foto). Los demás, en el Menú de bebidas.</p>' +
+  var G = GRUPO_MENU[grupoTab()], lista = menuDelGrupo();
+  var h = '<h2 style="margin-bottom:6px">' + G.t + '</h2><p style="margin:0 0 14px;color:#5c4f4c">' + G.ayuda + ' Para mover un producto a otro apartado, cambia su "Tipo".</p>' +
     '<div class="ctl" style="margin-bottom:14px"><button class="btn-y" data-a="abrir" data-k="nuevoMenu">+ Agregar producto</button></div>';
   if(S.abierto === 'nuevoMenu') h += menuForm(null);
   secciones().forEach(function(sec){
     h += '<div class="box"><h3>' + esc(sec) + '</h3>';
-    S.menu.filter(function(m){ return m.seccion === sec; }).forEach(function(m){
+    lista.filter(function(m){ return m.seccion === sec; }).forEach(function(m){
       var k = 'menu:' + m.id;
       h += '<div class="row' + (m.activo ? '' : ' off') + '">' + E.phHTML(m.nombre, m.foto_path) +
         '<div class="nm"><b>' + esc(m.nombre) + '</b><small>' + fm(m.precio) + (m.precio_grande ? ' · grande ' + fm(m.precio_grande) : '') + '</small><small>' + E.costoTag(k) + ' ' + E.promoTag(m) + '</small></div>' +
@@ -630,7 +639,7 @@ function vistaBebidas(){
     });
     h += '</div>';
   });
-  if(!S.menu.length) h += '<div class="box"><div class="empty">El menú de ' + esc(E.sucNombre(S.suc)) + ' está vacío.' + (S.admin ? ' En la pestaña Sucursales puedes copiar el menú de otra sucursal.' : ' Pide al Administrador que lo copie de otra sucursal, o agrega los productos.') + '</div></div>';
+  if(!lista.length) h += '<div class="box"><div class="empty">' + G.t + ' de ' + esc(E.sucNombre(S.suc)) + ': todavía no hay productos.' + (S.admin ? ' En la pestaña Sucursales puedes copiar el menú de otra sucursal.' : ' Pide al Administrador que lo copie de otra sucursal, o agrega los productos.') + '</div></div>';
   return h;
 }
 function menuDatos(){
@@ -1003,8 +1012,8 @@ async function corteOk(){
   await cargarCorte();
 }
 
-Object.assign(E.VISTAS, {bebidas:vistaBebidas, pasteles:vistaPasteles, caja:vistaCaja, pedidos:vistaPedidos, ventas:vistaVentas, corte:vistaCorte});
-Object.assign(E.CARGAS, {bebidas:cargarMenu, pasteles:cargarPasteles, caja:cargarCaja, pedidos:cargarPedidos, ventas:cargarVentas, corte:cargarCorte});
+Object.assign(E.VISTAS, {bebidas:vistaBebidas, desayunos:vistaBebidas, bowls:vistaBebidas, pasteles:vistaPasteles, caja:vistaCaja, pedidos:vistaPedidos, ventas:vistaVentas, corte:vistaCorte});
+Object.assign(E.CARGAS, {bebidas:cargarMenu, desayunos:cargarMenu, bowls:cargarMenu, pasteles:cargarPasteles, caja:cargarCaja, pedidos:cargarPedidos, ventas:cargarVentas, corte:cargarCorte});
 Object.assign(E, {menuNuevo:menuNuevo, menuEdit:menuEdit, menuTog:menuTog, opcNuevo:opcNuevo, opcEdit:opcEdit, opcTog:opcTog, baseSave:baseSave,
   agregar:agregar, cobrar:cobrar, repintarCaja:repintarCaja, pedNuevo:pedNuevo, salCobrar:salCobrar, cvOk:cvOk, corteOk:corteOk,
   actualizarEsperado:actualizarEsperado, cargarCaja:cargarCaja});
@@ -1048,93 +1057,69 @@ async function cargarResumen(){
   var rg = rango();
   S.rg = rg;
   var suc = S.rsuc === 'todas' ? null : S.rsuc;
-  S.rv = await todo(function(){
-    var q = sb.from('ventas').select('id,fecha,creada,tipo,metodo,total,estado,motivo_cancel,cancelada,creado_por,cancelada_por,sucursal,venta_items(id,nombre,cantidad,tamano,precio_unit,subtotal,origen,promo,descuento,venta_costos(costo_unit))')
-      .gte('fecha', rg[0]).lte('fecha', rg[1]);
+  S.rp = await todo(function(){
+    var q = sb.from('pedidos').select('id,folio,fecha,cliente,total,pago,estado,motivo_cancel,sucursal,actualizado,pedido_items(nombre,cantidad,tamano,subtotal)')
+      .gte('fecha', rg[0]).lte('fecha', rg[1]).in('estado', ['entregado','cancelado','vencido']);
     if(suc) q = q.eq('sucursal', suc);
     return q.order('id');
   });
-  var cq = sb.from('cortes').select('*').gte('fecha', rg[0]).lte('fecha', rg[1]);
-  if(suc) cq = cq.eq('sucursal', suc);
-  var c = await cq.order('fecha', {ascending:false});
-  if(c.error) throw c.error; S.rc = c.data || [];
+  S.rv = await todo(function(){
+    var q = sb.from('ventas').select('id,fecha,tipo,total,estado,sucursal').gte('fecha', rg[0]).lte('fecha', rg[1]).neq('tipo', 'venta');
+    if(suc) q = q.eq('sucursal', suc);
+    return q.order('id');
+  });
   var pq = sb.from('pedidos_pastel').select('total,pagado').eq('estado','pendiente');
   if(suc) pq = pq.eq('sucursal', suc);
   var p = await pq;
   if(p.error) throw p.error; S.saldoPend = (p.data || []).reduce(function(s, x){ return s + (x.total - x.pagado); }, 0);
   await E.cargarSucursales();
-  await nombres();
 }
-function costoDe(it){ var vc = it.venta_costos; if(Array.isArray(vc)) vc = vc[0]; return vc ? Number(vc.costo_unit) : null; }
 function calc(){
-  var R = {total:0, mostrador:0, tickets:0, anticipos:0, metodo:{efectivo:0, tarjeta:0, transferencia:0}, dias:{}, prods:{},
-    ingresoConCosto:0, costo:0, sinCosto:0, ingresoSinCosto:0, cancel:[], porSuc:{}};
-  S.rv.forEach(function(v){
-    if(v.estado === 'cancelada'){ R.cancel.push(v); return; }
-    var t = Number(v.total);
-    R.total += t; R.metodo[v.metodo] += t; R.dias[v.fecha] = (R.dias[v.fecha] || 0) + t;
-    R.porSuc[v.sucursal] = (R.porSuc[v.sucursal] || 0) + t;
-    if(v.tipo === 'venta'){
-      R.mostrador += t; R.tickets++;
-      (v.venta_items || []).forEach(function(it){
-        var k = it.nombre + (it.tamano === 'g' ? ' (G)' : it.tamano === 'ch' ? ' (Ch)' : '');
-        R.prods[k] = R.prods[k] || {n:0, $:0}; R.prods[k].n += it.cantidad; R.prods[k].$ += Number(it.subtotal);
-        var cu = costoDe(it);
-        if(cu == null){ R.sinCosto += it.cantidad; R.ingresoSinCosto += Number(it.subtotal); }
-        else { R.ingresoConCosto += Number(it.subtotal); R.costo += cu * it.cantidad; }
-      });
-    } else R.anticipos += t;
+  var R = {total:0, pedidos:0, piezas:0, pago:{tienda:0, transferencia:0}, dias:{}, prods:{}, porSuc:{}, perdidos:[], pasteles:0};
+  S.rp.forEach(function(p){
+    if(p.estado !== 'entregado'){ R.perdidos.push(p); return; }
+    var t = Number(p.total);
+    R.total += t; R.pedidos++; R.pago[p.pago === 'transferencia' ? 'transferencia' : 'tienda'] += t;
+    R.dias[p.fecha] = (R.dias[p.fecha] || 0) + t; R.porSuc[p.sucursal] = (R.porSuc[p.sucursal] || 0) + t;
+    (p.pedido_items || []).forEach(function(it){
+      var k = it.nombre + (it.tamano === 'g' ? ' (G)' : it.tamano === 'ch' ? ' (Ch)' : '');
+      R.prods[k] = R.prods[k] || {n:0, $:0}; R.prods[k].n += it.cantidad; R.prods[k].$ += Number(it.subtotal); R.piezas += it.cantidad;
+    });
   });
+  S.rv.forEach(function(v){ if(v.estado !== 'cancelada') R.pasteles += Number(v.total); });
   return R;
 }
 function vistaResumen(){
   var R = calc(), rg = S.rg || [S.hoy, S.hoy];
   var P = [['hoy','Hoy'],['ayer','Ayer'],['7','7 días'],['30','30 días'],['mes','Este mes'],['rango','Elegir fechas']];
-  var h = '<h2 style="margin-bottom:12px">Resumen</h2>';
+  var h = '<h2 style="margin-bottom:6px">Resumen</h2><p style="margin:0 0 12px;color:#5c4f4c">Lo que se vendió por la página (pedidos entregados). El cobro y el corte se hacen en su caja de siempre.</p>';
   if(S.sucs.length > 1) h += '<div class="chips" aria-label="Sucursal">' + [['todas','Todas las sucursales']].concat(S.sucs.map(function(s){ return [s.id, s.nombre]; })).map(function(s){
     return '<button data-a="rsuc" data-s="' + esc(s[0]) + '" class="' + (S.rsuc === s[0] ? 'on' : '') + '">' + esc(s[1]) + '</button>'; }).join('') + '</div>';
   h += '<div class="chips">' + P.map(function(p){ return '<button data-a="per" data-p="' + p[0] + '" class="' + (S.periodo === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
   if(S.periodo === 'rango') h += '<div class="form"><div class="grid3"><div class="fld"><label for="rD">Desde</label><input id="rD" type="date" value="' + esc(rg[0]) + '"></div><div class="fld"><label for="rH">Hasta</label><input id="rH" type="date" value="' + esc(rg[1]) + '"></div><div class="fld"><label>&nbsp;</label><button class="btn-r" data-a="rangoOk" style="width:100%">Ver</button></div></div></div>';
-  var gan = R.ingresoConCosto - R.costo;
   h += '<div class="kpis">' +
-    '<div class="kpi"><small>Ingresos totales</small><b>' + fm(R.total) + '</b><em>Incluye anticipos y saldos de pasteles</em></div>' +
-    '<div class="kpi"><small>Ventas de mostrador</small><b>' + fm(R.mostrador) + '</b><em>' + R.tickets + ' tickets · promedio ' + fm(R.tickets ? R.mostrador / R.tickets : 0) + '</em></div>' +
-    '<div class="kpi"><small>Saldos de pasteles por cobrar</small><b>' + fm(S.saldoPend) + '</b><em>Anticipos y saldos cobrados: ' + fm(R.anticipos) + '</em></div></div>';
+    '<div class="kpi"><small>Vendido por la página</small><b>' + fm(R.total) + '</b><em>' + R.pedidos + (R.pedidos === 1 ? ' pedido entregado' : ' pedidos entregados') + ' · promedio ' + fm(R.pedidos ? Math.round(R.total / R.pedidos) : 0) + '</em></div>' +
+    '<div class="kpi"><small>Piezas vendidas</small><b>' + R.piezas + '</b><em>' + Object.keys(R.prods).length + ' productos distintos</em></div>' +
+    '<div class="kpi"><small>Pasteles por encargo</small><b>' + fm(R.pasteles) + '</b><em>Anticipos y saldos recibidos · por cobrar ' + fm(S.saldoPend) + '</em></div></div>';
   var dias = Object.keys(R.dias).sort(), mx = Math.max.apply(null, [1].concat(dias.map(function(d){ return R.dias[d]; })));
-  h += '<div class="box"><h3>Ingresos por día</h3>' + (dias.length ? '<div class="bars">' + dias.map(function(d){
-    return '<div class="bc"><span>' + fm(R.dias[d]) + '</span><div class="bb" style="height:' + Math.max(2, Math.round(R.dias[d] / mx * 110)) + 'px"></div><span>' + d.slice(8) + '/' + d.slice(5,7) + '</span></div>'; }).join('') + '</div>' : '<div class="empty">Sin ventas en este periodo.</div>') + '</div>';
+  h += '<div class="box"><h3>Vendido por día</h3>' + (dias.length ? '<div class="bars">' + dias.map(function(d){
+    return '<div class="bc"><span>' + fm(R.dias[d]) + '</span><div class="bb" style="height:' + Math.max(2, Math.round(R.dias[d] / mx * 110)) + 'px"></div><span>' + d.slice(8) + '/' + d.slice(5,7) + '</span></div>'; }).join('') + '</div>' : '<div class="empty">Sin pedidos entregados en este periodo.</div>') + '</div>';
   if(S.rsuc === 'todas' && S.sucs.length > 1){
     var mxs = Math.max.apply(null, [1].concat(S.sucs.map(function(s){ return R.porSuc[s.id] || 0; })));
     h += '<div class="box"><h3>Por sucursal</h3>' + S.sucs.map(function(s){
       var v = R.porSuc[s.id] || 0;
       return '<div class="hbar"><span class="l">' + esc(s.nombre) + '</span><div class="t"><div class="f" style="width:' + Math.round(v / mxs * 100) + '%"></div></div><span class="v">' + fm(v) + '</span></div>'; }).join('') + '<div style="height:8px"></div></div>';
   }
-  h += '<div class="box"><h3>Cómo pagaron</h3>' + ['efectivo','tarjeta','transferencia'].map(function(m){
-    var pc = R.total ? Math.round(R.metodo[m] / R.total * 100) : 0;
-    return '<div class="hbar"><span class="l">' + m.charAt(0).toUpperCase() + m.slice(1) + '</span><div class="t"><div class="f" style="width:' + pc + '%"></div></div><span class="v">' + fm(R.metodo[m]) + '</span></div>'; }).join('') + '<div style="height:8px"></div></div>';
+  h += '<div class="box"><h3>Cómo eligieron pagar</h3>' + [['tienda','En tienda'],['transferencia','Transferencia']].map(function(m){
+    var pc = R.total ? Math.round(R.pago[m[0]] / R.total * 100) : 0;
+    return '<div class="hbar"><span class="l">' + m[1] + '</span><div class="t"><div class="f" style="width:' + pc + '%"></div></div><span class="v">' + fm(R.pago[m[0]]) + '</span></div>'; }).join('') + '<div style="height:8px"></div></div>';
   var top = Object.keys(R.prods).map(function(k){ return [k, R.prods[k]]; }).sort(function(a, b){ return b[1].n - a[1].n; }).slice(0, 10);
   var tm = top.length ? top[0][1].n : 1;
   h += '<div class="box"><h3>Lo que más se vende</h3>' + (top.length ? top.map(function(t){
     return '<div class="hbar"><span class="l">' + esc(t[0]) + '</span><div class="t"><div class="f" style="width:' + Math.round(t[1].n / tm * 100) + '%"></div></div><span class="v">' + t[1].n + ' · ' + fm(t[1].$) + '</span></div>'; }).join('') + '<div style="height:8px"></div>' : '<div class="empty">Sin ventas.</div>') + '</div>';
-  h += '<div class="box"><h3>Cortes de caja</h3>';
-  if(!S.rc.length) h += '<div class="empty">No hay cortes en este periodo.</div>';
-  else h += '<div class="scroll"><table><tr><th>Fecha</th><th>Sucursal</th><th>Esperado</th><th>Contado</th><th>Diferencia</th><th>Nota</th><th>Hizo el corte</th><th></th></tr>' + S.rc.map(function(c){
-    var d = Number(c.diferencia), kc = c.fecha + '|' + c.sucursal;
-    return '<tr><td>' + esc(c.fecha) + '</td><td>' + esc(E.sucNombre(c.sucursal)) + '</td><td>' + fm(c.esperado) + '</td><td>' + fm(c.contado) + '</td><td><b>' + (d === 0 ? 'Cuadra' : (d > 0 ? 'Sobran ' + fm(d) : 'Faltan ' + fm(-d))) + '</b></td><td>' + esc(c.nota || '') + '</td><td>' + esc(S.nom[c.creado_por] || '') + '</td><td>' +
-      (S.abierto === 'reab:' + kc ? '<button class="btn-r btn-s" data-a="reabrir" data-f="' + esc(c.fecha) + '" data-s="' + esc(c.sucursal) + '">Sí, reabrir</button> <button class="btn-o btn-s" data-a="cerrar">No</button>' : '<button class="btn-o btn-s" data-a="abrir" data-k="reab:' + esc(kc) + '">Reabrir día</button>') + '</td></tr>'; }).join('') + '</table></div>';
-  h += '</div>';
-  h += '<div class="box"><h3>Cancelaciones (' + R.cancel.length + ')</h3>' + (R.cancel.length ? '<div class="scroll"><table><tr><th>Ticket</th><th>Fecha</th><th>Monto</th><th>Motivo</th><th>Canceló</th></tr>' + R.cancel.slice().reverse().map(function(v){
-    return '<tr><td>#' + v.id + '</td><td>' + esc(v.fecha) + ' ' + (v.cancelada ? E.horaMX(v.cancelada) : '') + '</td><td>' + fm(v.total) + '</td><td>' + esc(v.motivo_cancel || '') + '</td><td>' + esc(S.nom[v.cancelada_por] || '') + '</td></tr>'; }).join('') + '</table></div>' : '<div class="empty">Sin cancelaciones.</div>') + '</div>';
-  var promos = {};
-  S.rv.forEach(function(v){ if(v.estado !== 'cobrada') return; (v.venta_items || []).forEach(function(it){ if(it.promo && Number(it.descuento) > 0){ var k = it.nombre + ' · ' + it.promo; promos[k] = promos[k] || {n:0, d:0}; promos[k].n += it.cantidad; promos[k].d += Number(it.descuento); } }); });
-  var pk = Object.keys(promos);
-  h += '<div class="box"><h3>Promociones aplicadas</h3>' + (pk.length ? '<div class="scroll"><table><tr><th>Producto y promoción</th><th>Piezas</th><th>Descuento dado</th></tr>' + pk.map(function(k){ return '<tr><td>' + esc(k) + '</td><td>' + promos[k].n + '</td><td>' + fm(promos[k].d) + '</td></tr>'; }).join('') + '</table></div>' : '<div class="empty">No se aplicaron promociones en este periodo.</div>') + '</div>';
-  var sf = S.rsuc === 'todas' ? S.suc : S.rsuc;
-  var sfo = S.sucs.filter(function(x){ return x.id === sf; })[0] || {};
-  var fondo = sfo.fondo_caja;
-  h += '<div class="box"><div class="row"><div class="nm"><b>Fondo de caja · ' + esc(E.sucNombre(sf)) + '</b><small>Efectivo con el que abre la caja cada día (se usa en el corte)</small></div><span class="money">' + (fondo == null ? '$0' : fm(fondo)) + '</span><button class="btn-p btn-s" data-a="abrir" data-k="fondo">Cambiar</button></div>' +
-    (S.abierto === 'fondo' ? '<div class="inline"><div class="fld"><label for="fnV">Fondo de caja</label><input id="fnV" type="text" inputmode="decimal" value="' + esc(fondo == null ? '' : fondo) + '"></div><div class="acts"><button class="btn-o" data-a="cerrar">Cancelar</button><button class="btn-r" data-a="fondoOk">Guardar</button></div></div>' : '') + '</div>';
-  h += '<div class="ctl"><button class="btn-y" data-a="excel">Descargar Excel del periodo (para el contador)</button></div>';
+  h += '<div class="box"><h3>Pedidos que no se entregaron (' + R.perdidos.length + ')</h3>' + (R.perdidos.length ? '<div class="scroll"><table><tr><th>Folio</th><th>Fecha</th><th>Sucursal</th><th>Monto</th><th>Qué pasó</th></tr>' + R.perdidos.slice().reverse().map(function(p){
+    return '<tr><td>' + esc(p.folio) + '</td><td>' + esc(p.fecha) + '</td><td>' + esc(E.sucNombre(p.sucursal)) + '</td><td>' + fm(p.total) + '</td><td>' + (p.estado === 'vencido' ? 'No lo recogieron' : 'Cancelado' + (p.motivo_cancel ? ': ' + esc(p.motivo_cancel) : '')) + '</td></tr>'; }).join('') + '</table></div>' : '<div class="empty">Todos los pedidos se entregaron.</div>') + '</div>';
+  h += '<div class="ctl"><button class="btn-y" data-a="excel">Descargar Excel del periodo</button></div>';
   return h;
 }
 function csvCampo(v){
@@ -1143,24 +1128,22 @@ function csvCampo(v){
   return '"' + s.replace(/"/g,'""') + '"';
 }
 function excel(){
-  var L = [['Sucursal','Fecha','Hora','Ticket','Tipo','Producto','Tamaño','Cantidad','Precio unitario','Promoción','Descuento','Subtotal','Método de pago','Estado','Motivo cancelación']];
-  S.rv.forEach(function(v){
-    var base = [E.sucNombre(v.sucursal), v.fecha, E.horaMX(v.creada), v.id, v.tipo];
-    var fin = [v.metodo, v.estado, v.motivo_cancel || ''];
-    if(v.tipo === 'venta' && (v.venta_items || []).length){
-      v.venta_items.forEach(function(it){
-        var cu = costoDe(it);
-        L.push(base.concat([it.nombre, it.tamano === 'g' ? 'Grande' : it.tamano === 'ch' ? 'Chico' : '', it.cantidad, it.precio_unit, it.promo || '', it.descuento || 0, it.subtotal]).concat(fin));
-      });
-    } else L.push(base.concat([v.tipo === 'anticipo' ? 'Anticipo de pastel' : 'Saldo de pastel', '', 1, v.total, '', 0, v.total]).concat(fin));
+  var L = [['Sucursal','Fecha','Folio','Cliente','Producto','Tamaño','Cantidad','Subtotal','Total del pedido','Cómo eligió pagar','Estado']];
+  S.rp.forEach(function(p){
+    var base = [E.sucNombre(p.sucursal), p.fecha, p.folio, p.cliente];
+    var fin = [p.total, PAGO_EXCEL[p.pago] || p.pago || '', EST_EXCEL[p.estado] || p.estado];
+    var its = p.pedido_items || [];
+    if(!its.length) L.push(base.concat(['', '', '', '']).concat(fin));
+    its.forEach(function(it){ L.push(base.concat([it.nombre, it.tamano === 'g' ? 'Grande' : it.tamano === 'ch' ? 'Chico' : '', it.cantidad, it.subtotal]).concat(fin)); });
   });
-  var txt = '\ufeff' + L.map(function(r){ return r.map(csvCampo).join(','); }).join('\r\n');
+  var txt = '﻿' + L.map(function(r){ return r.map(csvCampo).join(','); }).join('\r\n');
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([txt], {type:'text/csv;charset=utf-8'}));
-  a.download = 'ventas-el-taller_' + (S.rsuc === 'todas' ? 'todas' : S.rsuc) + '_' + S.rg[0] + '_a_' + S.rg[1] + '.csv';
+  a.download = 'ventas-pagina-el-taller_' + (S.rsuc === 'todas' ? 'todas' : S.rsuc) + '_' + S.rg[0] + '_a_' + S.rg[1] + '.csv';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
 }
+var PAGO_EXCEL = {tienda:'En tienda', transferencia:'Transferencia'}, EST_EXCEL = {entregado:'Entregado', cancelado:'Cancelado', vencido:'No lo recogieron'};
 async function reabrir(f, suc){
   var r = await sb.rpc('et_reabrir_dia', {p_fecha: f, p_suc: suc});
   if(r.error) throw r.error;
@@ -1398,13 +1381,12 @@ function tarjeta(p){
   if(p.estado === 'preparando') h += '<button class="btn-r btn-s" data-a="enlEstado" data-id="' + p.id + '" data-e="listo">Ya está listo</button>';
   if(p.estado === 'listo') h += '<button class="btn-r btn-s" data-a="enlWa" data-id="' + p.id + '">Avisar por WhatsApp que está listo</button>';
   else if(transf) h += '<button class="btn-y btn-s" data-a="enlWa" data-id="' + p.id + '" data-m="banco">Mandar datos bancarios</button>';
-  h += '<button class="' + (p.estado === 'listo' ? 'btn-y' : 'btn-p') + ' btn-s" data-a="abrir" data-k="ent:' + p.id + '">Entregar y cobrar</button>' +
+  h += '<button class="' + (p.estado === 'listo' ? 'btn-y' : 'btn-p') + ' btn-s" data-a="abrir" data-k="ent:' + p.id + '">Entregar</button>' +
     (p.estado === 'listo' ? '' : '<button class="btn-o btn-s" data-a="enlWa" data-id="' + p.id + '">Escribir al cliente</button>') +
     '<button class="btn-o btn-s" data-a="abrir" data-k="pcan:' + p.id + '">Cancelar</button></div>';
   if(S.abierto === 'ent:' + p.id){
-    h += '<div class="inline">Cobrar <b>' + fm(p.total) + '</b> a ' + esc(p.cliente) + ' con:<div class="pay" style="margin-top:8px">' +
-      [['efectivo','Efectivo'],['tarjeta','Tarjeta'],['transferencia','Transferencia']].map(function(m){ return '<button data-a="enlEntregar" data-id="' + p.id + '" data-p="' + m[0] + '">' + m[1] + '</button>'; }).join('') +
-      '</div><div class="fld"><div class="note">Queda registrado como venta en la caja de hoy. Las piezas ya estaban apartadas.</div></div><div class="acts"><button class="btn-o" data-a="cerrar">Volver</button></div></div>';
+    h += '<div class="inline">¿Entregar el pedido <b>' + esc(p.folio) + '</b> a ' + esc(p.cliente) + ' por <b>' + fm(p.total) + '</b>?' +
+      '<div class="fld"><div class="note">El cobro se hace en su caja de siempre. Aquí solo queda como vendido.</div></div><div class="acts"><button class="btn-o" data-a="cerrar">Volver</button><button class="btn-r" data-a="enlEntregar" data-id="' + p.id + '">Sí, entregado</button></div></div>';
   }
   if(S.abierto === 'pcan:' + p.id){
     h += '<div class="inline"><div class="fld"><label for="pcM">Motivo</label><select id="pcM"><option value="">Elige un motivo</option><option>El cliente canceló</option><option>Se acabó un producto</option><option>Pedido falso o no contestan</option><option value="otro">Otro</option></select></div>' +
@@ -1453,10 +1435,10 @@ async function enlEstado(id, e){
   var r = await sb.rpc('et_pedido_estado', {p_pedido: Number(id), p_estado: e}); if(r.error) throw r.error;
   await cargarEnLinea();
 }
-async function enlEntregar(id, metodo){
+async function enlEntregar(id){
   var p = porId(id);
-  var r = await sb.rpc('et_entregar_pedido', {p_pedido: Number(id), p_metodo: metodo}); if(r.error) throw r.error;
-  S.abierto = null; E.ok('Pedido ' + (p ? p.folio : '') + ' entregado y cobrado (venta #' + r.data + ').');
+  var r = await sb.rpc('et_entregar_sin_cobro', {p_pedido: Number(id)}); if(r.error) throw r.error;
+  S.abierto = null; E.ok('Pedido ' + (p ? p.folio : '') + ' entregado.');
   await cargarEnLinea();
 }
 async function enlCancelar(id){
@@ -1504,8 +1486,31 @@ async function contarNuevos(){
   if(r.error) return S.nuevosEnLinea;
   return r.count || 0;
 }
-Object.assign(E.VISTAS, {enlinea:vistaEnLinea});
-Object.assign(E.CARGAS, {enlinea:cargarEnLinea});
+/* ---------- Vendido hoy: pedidos de la página entregados hoy (sin cobro en el panel) ---------- */
+var PAGO_TXT = {tienda:'Paga en tienda', transferencia:'Transferencia'};
+async function cargarVendido(){
+  var r = await sb.from('pedidos').select('id,folio,cliente,total,pago,estado,actualizado,pedido_items(nombre,cantidad,tamano,subtotal)')
+    .eq('sucursal', S.suc).eq('fecha', S.hoy).eq('estado', 'entregado').order('actualizado', {ascending:false});
+  if(r.error) throw r.error;
+  S.vendido = r.data || [];
+  await E.cargarSucursales();
+}
+function vistaVendido(){
+  var tot = S.vendido.reduce(function(s, p){ return s + Number(p.total); }, 0), piezas = {};
+  S.vendido.forEach(function(p){ (p.pedido_items || []).forEach(function(it){ var k = it.nombre + (it.tamano === 'g' ? ' (G)' : it.tamano === 'ch' ? ' (Ch)' : ''); piezas[k] = (piezas[k] || 0) + it.cantidad; }); });
+  var h = '<h2 style="margin-bottom:6px">Vendido hoy · ' + esc(E.sucNombre(S.suc)) + '</h2><p style="margin:0 0 14px;color:#5c4f4c">Pedidos de la página que ya se entregaron hoy. El cobro se hace en su caja de siempre.</p>';
+  h += '<div class="kpis"><div class="kpi"><small>Vendido hoy</small><b>' + fm(tot) + '</b><em>' + S.vendido.length + (S.vendido.length === 1 ? ' pedido entregado' : ' pedidos entregados') + '</em></div>' +
+    '<div class="kpi"><small>Piezas</small><b>' + Object.keys(piezas).reduce(function(s, k){ return s + piezas[k]; }, 0) + '</b><em>' + Object.keys(piezas).length + ' productos distintos</em></div></div>';
+  h += '<div class="box"><h3>Pedidos entregados</h3>';
+  if(!S.vendido.length) h += '<div class="empty">Todavía no se entrega ningún pedido hoy.</div>';
+  S.vendido.forEach(function(p){
+    h += '<div class="row"><div class="nm"><b>' + esc(p.folio) + ' · ' + esc(p.cliente) + '</b><small>' + E.horaMX(p.actualizado) + ' · ' + esc(PAGO_TXT[p.pago] || p.pago || '') + '</small><small>' +
+      (p.pedido_items || []).map(function(it){ return it.cantidad + ' × ' + esc(it.nombre); }).join(', ') + '</small></div><span class="money">' + fm(p.total) + '</span></div>';
+  });
+  return h + '</div>';
+}
+Object.assign(E.VISTAS, {enlinea:vistaEnLinea, vendido:vistaVendido});
+Object.assign(E.CARGAS, {enlinea:cargarEnLinea, vendido:cargarVendido});
 Object.assign(E, {enlEstado:enlEstado, enlEntregar:enlEntregar, enlCancelar:enlCancelar, enlWa:enlWa, enlTog:enlTog, enlAjustes:enlAjustes,
   cargarEnLinea:cargarEnLinea, contarNuevos:contarNuevos});
 })();
@@ -1861,6 +1866,254 @@ E.ACC_EXTRA.mrGuardar = function(b, correr){ return correr(b, function(){ return
 E.ACC_EXTRA.mrTog = function(b, correr){ return correr(null, function(){ return tog(b.getAttribute('data-id'), b.getAttribute('data-c')); }, true); };
 E.ACC_EXTRA.mrMover = function(b, correr){ return correr(null, function(){ return mover(b.getAttribute('data-id'), b.getAttribute('data-d')); }, true); };
 E.ACC_EXTRA.mrBorrar = function(b, correr){ return correr(b, function(){ return borrar(b.getAttribute('data-id')); }, true); };
+})();
+
+/* ================= Bloque 7: Apariencia (solo Administrador) =================
+   Colores, fondo, tipografía y fotos de portadas. Lo vacío = lo original de la marca. */
+(function(){
+'use strict';
+var E = window.__ET, sb = E.sb, S = E.S, esc = E.esc, val = E.val;
+var SB_PUB = 'https://kizywhlnahblwhapfznt.supabase.co/storage/v1/object/public/';
+var COLORES = [
+  ['color_rojo',  'Principal (botones y títulos)', '#C0272D'],
+  ['color_vino',  'Oscuro (encabezados vino)',     '#8f1c21'],
+  ['color_crema', 'Paneles y tarjetas',            '#FFFAC6'],
+  ['color_rosa',  'Acento (rosa)',                 '#F6C9CE'],
+  ['color_tinta', 'Texto y bordes',                '#241010'],
+  ['color_fondo', 'Fondo detrás del patrón',       '#EDB9BD']
+];
+var FUENTES_TIT = ['Playfair Display','Lora','Merriweather','DM Serif Display','Fraunces','Cormorant Garamond','Abril Fatface','Pacifico','Lobster','Dancing Script','Amatic SC','Fredoka','Baloo 2','Poppins','Montserrat','Josefin Sans','Comfortaa','Raleway'];
+var FUENTES_TXT = ['Inter','Poppins','Montserrat','Nunito','Lato','Open Sans','Raleway','Quicksand','Work Sans','DM Sans','Karla','Source Sans 3','Josefin Sans'];
+var PORTADAS = [
+  ['hero_pasteles', 'Portada de la página Pasteles', 'Van rotando arriba de la página.'],
+  ['hero_dia', 'Portada de Menú del día', 'Van rotando arriba de la página.'],
+  ['hero_menu', 'Portada de Bebidas', 'Van rotando arriba de la página.'],
+  ['hero_desayunos', 'Portada de Desayunos', 'Van rotando arriba de la página.'],
+  ['hero_bowls', 'Portada de Bowls', 'Van rotando arriba de la página.'],
+  ['tile_dia', 'Acceso "Menú del día" en la portada', 'Se usa la primera foto.'],
+  ['tile_pasteles', 'Acceso "Pasteles" en la portada', 'Se usa la primera foto.'],
+  ['tile_menu', 'Acceso "Bebidas" en la portada', 'Se usa la primera foto.'],
+  ['tile_desayunos', 'Acceso "Desayunos" en la portada', 'Se usa la primera foto.'],
+  ['tile_bowls', 'Acceso "Bowls" en la portada', 'Se usa la primera foto.']
+];
+var HEX = /^#[0-9A-Fa-f]{6}$/, NOMBRE = /^[A-Za-z0-9 ]{2,40}$/;
+
+function T(k){ return S.apTema[k] || ''; }
+function lum(hex){
+  var n = parseInt(hex.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function(v){ v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contraste(a, b){ var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function colorActual(k){ var d = COLORES.filter(function(c){ return c[0] === k; })[0]; return T(k) || d[2]; }
+function cargarFuente(n){
+  if(!n || !NOMBRE.test(n) || document.querySelector('link[data-fprev="' + n + '"]')) return;
+  var l = document.createElement('link'); l.rel = 'stylesheet'; l.setAttribute('data-fprev', n);
+  l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(n).replace(/%20/g, '+') + '&display=swap';
+  document.head.appendChild(l);
+}
+function caraPropia(fam, archivo){
+  if(!archivo || document.getElementById('fp-' + fam)) return;
+  var st = document.createElement('style'); st.id = 'fp-' + fam;
+  st.textContent = "@font-face{font-family:'" + fam + "';src:url('" + SB_PUB + 'fuentes/' + archivo + "');font-display:swap;}";
+  document.head.appendChild(st);
+}
+
+async function cargarApariencia(){
+  var t = await sb.from('sitio_tema').select('clave,valor'); if(t.error) throw t.error;
+  S.apTema = {}; (t.data || []).forEach(function(r){ S.apTema[r.clave] = r.valor; });
+  var p = await sb.from('sitio_portadas').select('*').order('orden').order('id'); if(p.error) throw p.error;
+  S.apPort = p.data || [];
+}
+
+function selFuente(id, lista, actual, original){
+  var enLista = !actual || lista.indexOf(actual) >= 0;
+  return '<select id="' + id + '" data-fsel="1"><option value="">' + original + '</option>' +
+    lista.map(function(f){ return '<option' + (f === actual ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') +
+    '<option value="__otra"' + (enLista ? '' : ' selected') + '>Otra de Google Fonts…</option></select>' +
+    '<input id="' + id + 'O" type="text" maxlength="40" placeholder="Nombre exacto, ej. Bebas Neue" value="' + (enLista ? '' : esc(actual)) + '" style="margin-top:6px' + (enLista ? ';display:none' : '') + '">';
+}
+function bloqueFuente(tipo, titulo, lista, original){
+  var k = tipo === 'tit' ? 'fuente_titulos' : 'fuente_texto', ka = k + '_archivo';
+  var h = '<div class="fld"><label for="ap_' + tipo + '">' + titulo + '</label>';
+  if(T(ka)) h += '<div class="row" style="padding:8px 0;border:none"><div class="nm"><b>Usando su propio archivo de letra</b><small>' + esc(T(ka)) + '</small></div><button class="btn-o btn-s" data-a="apQuitarFuente" data-k="' + ka + '">Quitar archivo</button></div>';
+  else h += selFuente('ap_' + tipo, lista, T(k), original);
+  h += '<div class="note" style="margin-top:8px">¿Tiene su propia letra? Sube el archivo (.woff2, .woff, .ttf u .otf, máx. 2 MB):</div><input id="ap_' + tipo + 'F" type="file" accept=".woff2,.woff,.ttf,.otf"></div>';
+  return h;
+}
+function previa(){
+  var c = {}; COLORES.forEach(function(x){ c[x[0]] = colorActual(x[0]); });
+  var ft = T('fuente_titulos_archivo') ? "'ETPrevT'" : (T('fuente_titulos') ? "'" + T('fuente_titulos') + "'" : 'Georgia');
+  var fx = T('fuente_texto_archivo') ? "'ETPrevX'" : (T('fuente_texto') ? "'" + T('fuente_texto') + "'" : "'Helvetica Neue'");
+  return '<div id="apPrev" style="background:' + c.color_fondo + ';padding:16px;border:2px solid ' + c.color_tinta + '">' +
+    '<div data-p="vino" style="background:' + c.color_vino + ';padding:12px 14px;margin-bottom:12px;box-shadow:4px 4px 0 ' + c.color_tinta + '"><div style="color:' + c.color_crema + ';font-size:11px;letter-spacing:2px;font-weight:700">HECHO EN EL TALLER</div><div data-p="tit" style="color:#fff;font-size:22px;font-family:' + ft + ',Georgia,serif">Nuestra merch</div></div>' +
+    '<div data-p="card" style="background:' + c.color_crema + ';border:2px solid ' + c.color_tinta + ';box-shadow:4px 4px 0 ' + c.color_tinta + ';padding:12px;max-width:260px">' +
+    '<div data-p="tit2" style="color:' + c.color_tinta + ';font-size:17px;font-weight:700;font-family:' + ft + ',Georgia,serif">Sudadera Be Kind</div>' +
+    '<div data-p="txt" style="color:' + c.color_tinta + ';font-size:13px;margin:4px 0 8px;font-family:' + fx + ',Arial,sans-serif">Sudadera negra con nuestro lema en la espalda.</div>' +
+    '<div style="display:flex;gap:6px;margin-bottom:8px"><span data-p="chip" style="border:2px solid ' + c.color_tinta + ';padding:6px 10px;font-weight:700;background:' + c.color_rosa + '">M</span><span data-p="chip2" style="border:2px solid ' + c.color_rojo + ';padding:6px 10px;font-weight:700;background:' + c.color_rojo + ';color:#fff">L</span></div>' +
+    '<div data-p="btn" style="background:' + c.color_rojo + ';color:#fff;border:2px solid ' + c.color_tinta + ';padding:10px;text-align:center;font-weight:700">Pedir por WhatsApp</div></div></div>' +
+    '<div id="apAviso" class="note" style="margin-top:8px"></div>';
+}
+function avisoContraste(c){
+  var a = [];
+  if(contraste(c.color_tinta, c.color_crema) < 4.5) a.push('El texto se lee poco sobre los paneles: usa un texto más oscuro o paneles más claros.');
+  if(contraste('#FFFFFF', c.color_rojo) < 3) a.push('Las letras blancas de los botones se leen poco: usa un color principal más fuerte.');
+  if(contraste('#FFFFFF', c.color_vino) < 3) a.push('Las letras blancas de los encabezados se leen poco: usa un color oscuro más fuerte.');
+  return a.length ? 'Ojo: ' + a.join(' ') : 'Los colores se leen bien.';
+}
+
+function vistaApariencia(){
+  var h = '<h2 style="margin-bottom:6px">Apariencia</h2><p style="margin:0 0 14px;color:#5c4f4c">Colores, fondo, tipografía y fotos de portadas de la página. Si algo no te gusta, "Volver a lo original" regresa todo a la marca.</p>';
+  h += '<div class="box"><h3>Vista previa</h3><div class="in">' + previa() + '</div></div>';
+  h += '<div class="box"><h3>Colores</h3><div class="in"><div class="grid3">' + COLORES.map(function(x){
+    return '<div class="fld"><label for="ap_' + x[0] + '">' + esc(x[1]) + '</label><input id="ap_' + x[0] + '" type="color" data-col="' + x[0] + '" value="' + esc(colorActual(x[0]).toLowerCase()) + '" style="padding:2px 4px;height:46px"><div class="note">' + (T(x[0]) ? 'Cambiado · original ' + x[2] : 'Original de la marca') + '</div></div>';
+  }).join('') + '</div></div></div>';
+  var tipo = T('fondo_tipo') || 'patron';
+  h += '<div class="box"><h3>Fondo de la página</h3><div class="in">' +
+    [['patron','Patrón de dibujos de la marca'],['imagen','Una imagen propia'],['color','Color liso (el "Fondo detrás del patrón" de arriba)']].map(function(o){
+      return '<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:400"><input type="radio" name="apFt" value="' + o[0] + '"' + (tipo === o[0] ? ' checked' : '') + ' style="width:22px;height:22px"> ' + o[1] + '</label>'; }).join('') +
+    '<div class="grid2"><div class="fld"><label for="apFondo">Imagen de fondo' + (T('fondo_imagen') ? ' (ya hay una; sube otra para cambiarla)' : '') + '</label><input id="apFondo" type="file" accept="image/*"></div>' +
+    '<div class="fld"><label for="apModo">Cómo se acomoda la imagen</label><select id="apModo"><option value="mosaico"' + (T('fondo_modo') !== 'cubrir' ? ' selected' : '') + '>Mosaico (se repite, ideal para patrones)</option><option value="cubrir"' + (T('fondo_modo') === 'cubrir' ? ' selected' : '') + '>Cubrir toda la pantalla (ideal para una foto)</option></select></div></div></div></div>';
+  h += '<div class="box"><h3>Tipografía</h3><div class="in">' +
+    bloqueFuente('tit', 'Letra de los títulos', FUENTES_TIT, 'Original (Georgia)') +
+    bloqueFuente('txt', 'Letra del texto', FUENTES_TXT, 'Original (Helvetica)') +
+    '<div class="note">Las letras de la lista son de Google Fonts y se pueden usar gratis en la página.</div></div></div>';
+  h += '<div class="box"><div class="in" style="padding-top:12px"><div class="acts"><button class="btn-r" data-a="apGuardar">Guardar apariencia</button><button class="btn-o" data-a="abrir" data-k="apReset">Volver a lo original</button></div>' +
+    (S.abierto === 'apReset' ? '<div class="inline">¿Regresar colores, fondo y letras a los originales de la marca? (Las fotos de portadas no cambian.)<div class="acts"><button class="btn-o" data-a="cerrar">No</button><button class="btn-r" data-a="apReset">Sí, volver a lo original</button></div></div>' : '') + '</div></div>';
+  h += '<h3 style="margin:22px 0 8px">Fotos de portadas</h3><p style="margin:0 0 10px;color:#5c4f4c">Las fotos grandes de arriba de cada página y las de los accesos de la portada. Las de Inicio, Quiénes somos y Equipo están en "Textos y fotos"; las de eventos, en "Experiencias".</p>';
+  PORTADAS.forEach(function(g){
+    var fs = S.apPort.filter(function(f){ return f.seccion === g[0]; });
+    h += '<div class="box"><h3>' + esc(g[1]) + ' <span class="tag">' + fs.length + '</span></h3><div class="in" style="padding-top:6px"><p style="margin:0 0 10px;color:#5c4f4c">' + esc(g[2]) + ' Si quitas todas, se usan las originales.</p><button class="btn-y btn-s" data-a="abrir" data-k="apF:' + g[0] + '">+ Agregar foto</button></div>';
+    if(S.abierto === 'apF:' + g[0]) h += '<div class="inline"><div class="fld"><label for="apPF">Foto</label><input id="apPF" type="file" accept="image/*"></div><div class="acts"><button class="btn-o" data-a="cerrar">Cancelar</button><button class="btn-r" data-a="apPortNueva" data-s="' + g[0] + '">Subir foto</button></div></div>';
+    fs.forEach(function(f, k){
+      h += '<div class="row">' + (f.foto_path ? E.phHTML(g[1], f.foto_path) : '<div class="ph" aria-hidden="true" style="font-size:11px;text-align:center;line-height:1.1">Foto<br>original</div>') +
+        '<div class="nm"><b>Foto ' + (k + 1) + (k === 0 && g[0].indexOf('tile_') === 0 ? ' (la que se ve)' : '') + '</b><small>' + (f.foto_path ? 'Subida desde el panel' : 'Foto original de la página') + '</small></div>' +
+        '<div class="ctl"><button class="btn-p btn-s" data-a="apPortMover" data-id="' + f.id + '" data-d="-1" aria-label="Subir">↑</button><button class="btn-p btn-s" data-a="apPortMover" data-id="' + f.id + '" data-d="1" aria-label="Bajar">↓</button>' +
+        '<button class="btn-o btn-s" data-a="abrir" data-k="apQ:' + f.id + '">Quitar</button></div>' +
+        (S.abierto === 'apQ:' + f.id ? '<div class="inline">¿Quitar la foto ' + (k + 1) + '?<div class="acts"><button class="btn-o" data-a="cerrar">No</button><button class="btn-r" data-a="apPortQuitar" data-id="' + f.id + '">Sí, quitar</button></div></div>' : '') + '</div>';
+    });
+    h += '</div>';
+  });
+  setTimeout(montarPrevia, 0);
+  return h;
+}
+
+/* Vista previa en vivo mientras se eligen colores y letras */
+function leerColores(){
+  var c = {}; COLORES.forEach(function(x){ var el = document.getElementById('ap_' + x[0]); c[x[0]] = el && HEX.test(el.value) ? el.value : colorActual(x[0]); }); return c;
+}
+function nombreElegido(tipo){
+  var s = document.getElementById('ap_' + tipo); if(!s) return null;
+  if(s.value === '__otra'){ var o = (document.getElementById('ap_' + tipo + 'O') || {}).value || ''; o = o.replace(/\s+/g, ' ').trim(); return NOMBRE.test(o) ? o : ''; }
+  return s.value;
+}
+function montarPrevia(){
+  var p = document.getElementById('apPrev'); if(!p) return;
+  if(T('fuente_titulos_archivo')) caraPropia('ETPrevT', T('fuente_titulos_archivo'));
+  if(T('fuente_texto_archivo')) caraPropia('ETPrevX', T('fuente_texto_archivo'));
+  cargarFuente(T('fuente_titulos')); cargarFuente(T('fuente_texto'));
+  actualizarPrevia();
+}
+function actualizarPrevia(){
+  var p = document.getElementById('apPrev'); if(!p) return;
+  var c = leerColores(), q = function(s){ return p.querySelector('[data-p="' + s + '"]'); };
+  p.style.background = c.color_fondo; p.style.borderColor = c.color_tinta;
+  q('vino').style.background = c.color_vino; q('vino').style.boxShadow = '4px 4px 0 ' + c.color_tinta; q('vino').firstChild.style.color = c.color_crema;
+  q('card').style.background = c.color_crema; q('card').style.borderColor = c.color_tinta; q('card').style.boxShadow = '4px 4px 0 ' + c.color_tinta;
+  q('tit2').style.color = c.color_tinta; q('txt').style.color = c.color_tinta;
+  q('chip').style.background = c.color_rosa; q('chip').style.borderColor = c.color_tinta;
+  q('chip2').style.background = c.color_rojo; q('chip2').style.borderColor = c.color_rojo;
+  q('btn').style.background = c.color_rojo; q('btn').style.borderColor = c.color_tinta;
+  var ft = nombreElegido('tit'), fx = nombreElegido('txt');
+  if(ft !== null){ cargarFuente(ft); q('tit').style.fontFamily = q('tit2').style.fontFamily = (ft ? "'" + ft + "'," : '') + 'Georgia,serif'; }
+  if(fx !== null){ cargarFuente(fx); q('txt').style.fontFamily = (fx ? "'" + fx + "'," : '') + "'Helvetica Neue',Arial,sans-serif"; }
+  var a = document.getElementById('apAviso'); if(a) a.textContent = avisoContraste(c);
+}
+document.addEventListener('input', function(e){ if(e.target && e.target.id && e.target.id.indexOf('ap_') === 0) actualizarPrevia(); });
+document.addEventListener('change', function(e){
+  var t = e.target; if(!t || !t.getAttribute) return;
+  if(t.getAttribute('data-fsel')){ var o = document.getElementById(t.id + 'O'); if(o) o.style.display = t.value === '__otra' ? '' : 'none'; actualizarPrevia(); }
+});
+
+async function subirFuente(inputId){
+  var inp = document.getElementById(inputId); if(!inp || !inp.files || !inp.files[0]) return null;
+  var f = inp.files[0], m = /\.(woff2|woff|ttf|otf)$/i.exec(f.name);
+  if(!m) throw new Error('El archivo de letra debe ser .woff2, .woff, .ttf u .otf.');
+  if(f.size > 2 * 1024 * 1024) throw new Error('El archivo de letra pesa más de 2 MB.');
+  var ext = m[1].toLowerCase(), nombre = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)) + '.' + ext;
+  var cuerpo = new Blob([f], {type: 'font/' + ext});   // el tipo correcto aunque Windows lo marque distinto
+  var r = await sb.storage.from('fuentes').upload(nombre, cuerpo, {contentType: 'font/' + ext, upsert: false});
+  if(r.error) throw r.error;
+  return nombre;
+}
+async function guardar(){
+  var filas = [], borrar = [];
+  function poner(k, v){ if(v) filas.push({clave:k, valor:v, actualizado:new Date().toISOString()}); else borrar.push(k); }
+  COLORES.forEach(function(x){
+    var v = (val('ap_' + x[0]) || '').toLowerCase();
+    if(!HEX.test(v)) throw new Error('Color inválido.');
+    poner(x[0], v === x[2].toLowerCase() ? '' : v);
+  });
+  var tipo = (document.querySelector('input[name="apFt"]:checked') || {}).value || 'patron';
+  var foto = await E.subirFoto('apFondo', 'sitio');
+  var img = foto || T('fondo_imagen');
+  if(tipo === 'imagen' && !img) throw new Error('Sube una imagen para el fondo, o elige otra opción.');
+  poner('fondo_tipo', tipo === 'patron' ? '' : tipo);
+  if(foto) poner('fondo_imagen', foto);
+  poner('fondo_modo', val('apModo') === 'cubrir' ? 'cubrir' : '');
+  [['tit','fuente_titulos'],['txt','fuente_texto']].forEach(function(f){
+    var n = nombreElegido(f[0]);
+    if(n === null) return;                                   // usa archivo propio
+    if(document.getElementById('ap_' + f[0]).value === '__otra' && !n) throw new Error('Escribe el nombre de la letra de Google Fonts (solo letras, números y espacios).');
+    poner(f[1], n);
+  });
+  var at = await subirFuente('ap_titF'); if(at){ poner('fuente_titulos_archivo', at); }
+  var ax = await subirFuente('ap_txtF'); if(ax){ poner('fuente_texto_archivo', ax); }
+  borrar = borrar.filter(function(k){ return S.apTema[k] != null; });
+  if(filas.length){ var r = await sb.from('sitio_tema').upsert(filas, {onConflict:'clave'}); if(r.error) throw r.error; }
+  if(borrar.length){ var d = await sb.from('sitio_tema').delete().in('clave', borrar); if(d.error) throw d.error; }
+  E.ok('Apariencia guardada. Ya se ve en la página (recárgala para verla).');
+}
+async function reset(){
+  var d = await sb.from('sitio_tema').delete().in('clave', COLORES.map(function(x){ return x[0]; }).concat(['fondo_tipo','fondo_imagen','fondo_modo','fuente_titulos','fuente_texto','fuente_titulos_archivo','fuente_texto_archivo']));
+  if(d.error) throw d.error;
+  S.abierto = null; E.ok('Listo: la página volvió a los colores, fondo y letras originales.');
+}
+async function quitarFuente(k){
+  if(k !== 'fuente_titulos_archivo' && k !== 'fuente_texto_archivo') return;
+  var d = await sb.from('sitio_tema').delete().eq('clave', k); if(d.error) throw d.error;
+  E.ok('Se quitó el archivo de letra.');
+}
+async function portNueva(sec){
+  if(!PORTADAS.some(function(g){ return g[0] === sec; })) return;
+  var path = await E.subirFoto('apPF', 'sitio'); if(!path) throw new Error('Elige una foto.');
+  var ult = S.apPort.filter(function(f){ return f.seccion === sec; }).reduce(function(m, f){ return Math.max(m, f.orden || 0); }, 0);
+  var r = await sb.from('sitio_portadas').insert({seccion:sec, foto_path:path, orden:ult + 10}); if(r.error) throw r.error;
+  S.abierto = null; E.ok('Foto agregada.');
+}
+async function portMover(id, dir){
+  var x = S.apPort.filter(function(r){ return String(r.id) === String(id); })[0]; if(!x) return;
+  var g = S.apPort.filter(function(r){ return r.seccion === x.seccion; });
+  var i = g.indexOf(x), j = i + Number(dir); if(j < 0 || j >= g.length) return;
+  var n = g.slice(); n.splice(i, 1); n.splice(j, 0, x);
+  for(var k = 0; k < n.length; k++){
+    if(n[k].orden === (k + 1) * 10) continue;
+    var r = await sb.from('sitio_portadas').update({orden:(k + 1) * 10}).eq('id', n[k].id); if(r.error) throw r.error;
+  }
+}
+async function portQuitar(id){
+  var r = await sb.from('sitio_portadas').delete().eq('id', id); if(r.error) throw r.error;
+  S.abierto = null; E.ok('Foto quitada.');
+}
+
+E.VISTAS.apariencia = vistaApariencia; E.CARGAS.apariencia = cargarApariencia;
+S.apTema = {}; S.apPort = [];
+E.ACC_EXTRA = E.ACC_EXTRA || {};
+E.ACC_EXTRA.apGuardar = function(b, correr){ return correr(b, guardar, true); };
+E.ACC_EXTRA.apReset = function(b, correr){ return correr(b, reset, true); };
+E.ACC_EXTRA.apQuitarFuente = function(b, correr){ return correr(b, function(){ return quitarFuente(b.getAttribute('data-k')); }, true); };
+E.ACC_EXTRA.apPortNueva = function(b, correr){ return correr(b, function(){ return portNueva(b.getAttribute('data-s')); }, true); };
+E.ACC_EXTRA.apPortMover = function(b, correr){ return correr(null, function(){ return portMover(b.getAttribute('data-id'), b.getAttribute('data-d')); }, true); };
+E.ACC_EXTRA.apPortQuitar = function(b, correr){ return correr(b, function(){ return portQuitar(b.getAttribute('data-id')); }, true); };
 })();
 
 /* ================= Bloque 4: eventos ================= */

@@ -7,7 +7,7 @@
 <!-- Mientras el sitio se revisa con el cliente, Google no lo indexa. Al publicarlo con su dominio, borrar la siguiente línea. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://kizywhlnahblwhapfznt.supabase.co; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src https://kizywhlnahblwhapfznt.supabase.co; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://kizywhlnahblwhapfznt.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://kizywhlnahblwhapfznt.supabase.co; script-src 'self' 'unsafe-inline'; connect-src https://kizywhlnahblwhapfznt.supabase.co; base-uri 'self'; form-action 'none'; object-src 'none'">
 <meta name="description" content="El Taller Repostería &amp; Coffee Bar — pasteles personalizados bajo pedido, pan y galletas recién horneados, café y bowls. Plaza Pascal. Cotiza por WhatsApp.">
 <meta name="keywords" content="pastelería, reposteria, pasteles personalizados, pan artesanal, cafeteria, El Taller Reposteria, Plaza Pascal">
 <link rel="canonical" href="https://eltallerreposteria.com/">
@@ -60,6 +60,8 @@
     --tinta:#241010;
     --gris:#6b5f5c;
     --borde:#241010;
+    --f-tit:Georgia, 'Times New Roman', serif;
+    --f-txt:'Helvetica Neue', Arial, sans-serif;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0; scroll-behavior:smooth;}
@@ -69,12 +71,12 @@
   .btn:active, .add-btn:active, .product-cta:active, .btn-wa:active, .floating-wa:active{ transform:translate(2px,2px); box-shadow:none; }
   @media (prefers-reduced-motion: reduce){ html,body{ scroll-behavior:auto; } }
   body{
-    font-family:'Helvetica Neue', Arial, sans-serif;
+    font-family:var(--f-txt);
     background:var(--crema);
     color:var(--tinta);
     -webkit-font-smoothing:antialiased;
   }
-  h1,h2,h3{ font-family:Georgia, 'Times New Roman', serif; margin:0; letter-spacing:0.5px; }
+  h1,h2,h3{ font-family:var(--f-tit); margin:0; letter-spacing:0.5px; }
   a{color:inherit; text-decoration:none;}
   button{font-family:inherit; cursor:pointer;}
   img{display:block; max-width:100%;}
@@ -101,7 +103,7 @@
     pointer-events:none;
   }
   .topbar .logo{
-    font-family:Georgia, serif; font-size:20px; font-weight:700; color:#fff;
+    font-family:var(--f-tit); font-size:20px; font-weight:700; color:#fff;
     background:var(--rojo); padding:8px 16px; border:2px solid var(--tinta);
     pointer-events:auto; cursor:pointer;
     box-shadow:3px 3px 0 var(--tinta);
@@ -119,7 +121,7 @@
   #sucVelo{ align-items:center; justify-content:center; padding:16px; }
   .mq-caja{ background:#fff; border:2px solid var(--tinta); border-top:6px solid var(--amarillo); padding:22px; max-width:420px; width:100%; max-height:90vh; overflow-y:auto; }
   .suc-op{ display:block; width:100%; text-align:left; background:#fff; border:2px solid var(--tinta); padding:12px 14px; margin-top:10px; }
-  .suc-op b{ display:block; font-family:Georgia,serif; font-size:18px; color:var(--rojo); }
+  .suc-op b{ display:block; font-family:var(--f-tit); font-size:18px; color:var(--rojo); }
   .suc-op span{ font-size:13px; color:var(--gris); }
   .suc-op:hover, .suc-op.on{ background:var(--amarillo); }
   #bolsaVelo{ justify-content:flex-end; }
@@ -130,7 +132,7 @@
   .b-lin .n{ flex:1; font-size:14px; } .b-lin small{ display:block; color:var(--gris); font-size:12px; }
   .b-lin button{ width:36px; height:36px; background:var(--rojo); color:#fff; border:none; font-size:18px; flex:0 0 auto; }
   .b-lin button:disabled{ background:#e3dddb; color:#5c4f4c; }
-  .b-tot{ display:flex; justify-content:space-between; font-family:Georgia,serif; font-size:22px; color:var(--rojo); font-weight:700; margin:14px 0; }
+  .b-tot{ display:flex; justify-content:space-between; font-family:var(--f-tit); font-size:22px; color:var(--rojo); font-weight:700; margin:14px 0; }
   .b-fld{ margin-top:12px; } .b-fld > label{ display:block; font-size:13px; font-weight:700; margin-bottom:4px; }
   .b-fld input[type=text], .b-fld input[type=tel], .b-fld select{ width:100%; height:46px; padding:0 10px; border:1.5px solid var(--tinta); font-size:16px; background:#fff; color:var(--tinta); }
   .b-pago{ display:flex; gap:10px; align-items:flex-start; border:1.5px solid var(--tinta); padding:10px 12px; margin-top:8px; font-size:14px; cursor:pointer; }
@@ -180,7 +182,7 @@
   .menu-list{ list-style:none; margin:0; padding:0; text-align:center; }
   .menu-list li{ margin:14px 0; }
   .menu-list a{
-    font-family:Georgia, serif; font-size:34px; color:#fff; font-weight:700;
+    font-family:var(--f-tit); font-size:34px; color:#fff; font-weight:700;
     padding:4px 10px; border-bottom:3px solid transparent;
   }
   .menu-list a:hover, .menu-list a.active{ border-bottom:3px solid var(--amarillo); }
@@ -284,7 +286,7 @@
   .ev-bg::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(143,28,33,.05) 35%, rgba(36,16,16,.82) 100%); }
   .ev-label{ position:relative; z-index:2; padding:18px; color:#fff; width:100%; }
   .ev-tag{ display:inline-block; background:var(--rojo); color:#fff; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:1.2px; padding:4px 9px; margin-bottom:8px; }
-  .ev-label h3{ font-family:Georgia, serif; font-size:20px; }
+  .ev-label h3{ font-family:var(--f-tit); font-size:20px; }
   .ev-label p{ font-size:13px; opacity:.9; margin:6px 0 0; max-width:340px; }
 
 
@@ -301,7 +303,7 @@
   /* Cada subcategoría ocupa todo el ancho cuando el contenedor también es .grid */
   .grid > .stock-subgroup{ grid-column:1 / -1; }
   .stock-subhead{
-    font-family:Georgia, serif; font-size:17px; color:var(--rojo-oscuro);
+    font-family:var(--f-tit); font-size:17px; color:var(--rojo-oscuro);
     border-bottom:2px solid var(--borde); padding-bottom:8px; margin-bottom:16px;
   }
 
@@ -341,7 +343,7 @@
   .et-spin{ width:18px; height:18px; border:3px solid var(--rosa); border-top-color:var(--rojo); border-radius:50%; display:inline-block; animation:et-gira .8s linear infinite; flex:0 0 auto; }
   @keyframes et-gira{ to{ transform:rotate(360deg); } }
   .carga-error{ grid-column:1/-1; background:#fff; border:2px solid var(--tinta); border-left:6px solid var(--rojo); padding:16px 18px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
-  .carga-error b{ font-family:Georgia,serif; font-size:17px; display:block; margin-bottom:2px; }
+  .carga-error b{ font-family:var(--f-tit); font-size:17px; display:block; margin-bottom:2px; }
   .carga-error span{ font-size:13px; color:var(--gris); }
   .carga-error button{ min-height:44px; padding:0 18px; background:var(--rojo); color:#fff; border:2px solid var(--tinta); font-weight:700; }
   .aviso-sin-red{ grid-column:1/-1; background:var(--amarillo); border:2px solid var(--tinta); padding:10px 14px; font-size:13px; display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
@@ -364,7 +366,7 @@
     padding:16px 20px; margin-bottom:24px;
   }
   .base-banner.alt{ background:var(--amarillo); color:var(--tinta); }
-  .base-banner b{ font-family:Georgia, serif; font-size:19px; display:block; margin-top:2px; }
+  .base-banner b{ font-family:var(--f-tit); font-size:19px; display:block; margin-top:2px; }
   .bb-tag{ font-size:11px; text-transform:uppercase; letter-spacing:1.5px; opacity:.85; font-weight:700; }
   .bb-sub{ font-size:12.5px; opacity:.9; display:block; margin-top:4px; }
   .bb-btn{
@@ -374,8 +376,10 @@
   @media (hover:hover) and (pointer:fine){ .bb-btn:hover{ background:rgba(255,255,255,.15); } }
 
   /* ===================== HOME: two main paths ===================== */
-  .path-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; }
-  @media (max-width:1000px){ .path-grid{ grid-template-columns:1fr 1fr; } }
+  .path-grid{ display:grid; grid-template-columns:repeat(6, 1fr); gap:20px; }
+  .path-grid > .path-tile{ grid-column:span 2; }
+  .path-grid > .path-tile:nth-child(n+4){ grid-column:span 3; }
+  @media (max-width:1000px){ .path-grid{ grid-template-columns:1fr 1fr; } .path-grid > .path-tile, .path-grid > .path-tile:nth-child(n+4){ grid-column:auto; } .path-grid > .path-tile:last-child:nth-child(odd){ grid-column:1 / -1; } }
   @media (max-width:640px){ .path-grid{ grid-template-columns:1fr; } }
   .path-tile{
     position:relative; min-height:340px; border:2px solid var(--borde); overflow:hidden;
@@ -394,7 +398,7 @@
     font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px;
     padding:4px 10px; margin-bottom:10px;
   }
-  .path-label h3{ font-family:Georgia, serif; font-size:26px; margin-bottom:8px; }
+  .path-label h3{ font-family:var(--f-tit); font-size:26px; margin-bottom:8px; }
   .path-label p{ font-size:14px; opacity:.9; margin:0 0 12px; max-width:320px; }
   .path-cta{ font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--amarillo); }
 
@@ -433,9 +437,9 @@
   }
   .cat-tile .cat-label{
     position:relative; z-index:2; width:100%; padding:16px;
-    color:#fff; font-family:Georgia, serif; font-size:18px; font-weight:700;
+    color:#fff; font-family:var(--f-tit); font-size:18px; font-weight:700;
   }
-  .cat-tile .cat-label small{ display:block; font-family:'Helvetica Neue',sans-serif; font-size:11px; font-weight:400; opacity:.9; text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+  .cat-tile .cat-label small{ display:block; font-family:var(--f-txt); font-size:11px; font-weight:400; opacity:.9; text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
 
   /* ===================== Sampler row (home) ===================== */
   .sampler-row{ display:flex; gap:16px; overflow-x:auto; padding-bottom:8px; }
@@ -444,7 +448,7 @@
     transition:transform .15s ease, box-shadow .15s ease;
   }
   @media (hover:hover) and (pointer:fine){ .sampler-card:hover{ transform:translate(-3px,-3px); box-shadow:5px 5px 0 var(--tinta); } }
-  .sampler-img{ aspect-ratio:1/1; background:linear-gradient(160deg, var(--rosa-suave), var(--amarillo-palido)); display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--rojo-oscuro); font-family:Georgia,serif; border-bottom:2px solid var(--borde); }
+  .sampler-img{ aspect-ratio:1/1; background:linear-gradient(160deg, var(--rosa-suave), var(--amarillo-palido)); display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--rojo-oscuro); font-family:var(--f-tit); border-bottom:2px solid var(--borde); }
   .sampler-info{ padding:12px; }
   .sampler-info .tag{ font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--rojo); font-weight:700; }
   .sampler-info h4{ font-size:14px; margin:4px 0; }
@@ -454,7 +458,7 @@
   .about-grid{ display:grid; grid-template-columns:1fr 1fr; gap:44px; align-items:center; }
   @media (max-width:860px){ .about-grid{ grid-template-columns:1fr; } }
   .about-grid p{ color:var(--gris); font-size:15px; line-height:1.7; margin-bottom:14px; }
-  .about-img{ aspect-ratio:4/3; border:2px solid var(--borde); background:linear-gradient(135deg,var(--rosa),var(--amarillo-suave)); display:flex; align-items:center; justify-content:center; font-family:Georgia,serif; color:var(--rojo-oscuro); font-size:13px; }
+  .about-img{ aspect-ratio:4/3; border:2px solid var(--borde); background:linear-gradient(135deg,var(--rosa),var(--amarillo-suave)); display:flex; align-items:center; justify-content:center; font-family:var(--f-tit); color:var(--rojo-oscuro); font-size:13px; }
 
   /* ===================== Product grid (category pages) ===================== */
   .grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
@@ -462,7 +466,7 @@
   @media (max-width:520px){ .grid{ grid-template-columns:1fr; } }
   .product-card{ display:flex; flex-direction:column; overflow:hidden; transition:transform .15s ease, box-shadow .15s ease; }
   @media (hover:hover) and (pointer:fine){ .product-card:hover{ transform:translate(-3px,-3px); box-shadow:5px 5px 0 var(--tinta); } }
-  .product-img{ aspect-ratio:1/1; background:linear-gradient(160deg, var(--rosa-suave), var(--amarillo-palido)); color:rgba(143,28,33,.35); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--rojo-oscuro); font-family:Georgia,serif; border-bottom:2px solid var(--borde); position:relative; }
+  .product-img{ aspect-ratio:1/1; background:linear-gradient(160deg, var(--rosa-suave), var(--amarillo-palido)); color:rgba(143,28,33,.35); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--rojo-oscuro); font-family:var(--f-tit); border-bottom:2px solid var(--borde); position:relative; }
   .badge{ position:absolute; top:10px; left:10px; background:var(--tinta); color:#fff; font-size:11px; font-weight:700; padding:4px 9px; text-transform:uppercase; letter-spacing:.5px; }
   .product-info{ padding:16px; flex:1; display:flex; flex-direction:column; gap:6px; }
   .product-info h3{ font-size:16px; }
@@ -527,13 +531,13 @@
   .upload-box input{ display:none; }
   .perso-actions{ display:flex; justify-content:space-between; gap:12px; margin-top:24px; }
   .summary-card{ padding:24px; position:sticky; top:24px; }
-  .summary-card h4{ font-family:Georgia, serif; font-size:18px; margin-bottom:14px; }
-  .summary-img{ aspect-ratio:4/3; background:linear-gradient(160deg, var(--rosa-suave), var(--amarillo-palido)); border:2px solid var(--borde); margin-bottom:16px; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--rojo-oscuro); font-family:Georgia, serif; }
+  .summary-card h4{ font-family:var(--f-tit); font-size:18px; margin-bottom:14px; }
+  .summary-img{ aspect-ratio:4/3; background:linear-gradient(160deg, var(--rosa-suave), var(--amarillo-palido)); border:2px solid var(--borde); margin-bottom:16px; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--rojo-oscuro); font-family:var(--f-tit); }
   .summary-line{ display:flex; justify-content:space-between; font-size:13px; padding:8px 0; border-bottom:1px solid #eee; }
   .summary-line span:first-child{ color:var(--gris); }
   .summary-line span:last-child{ font-weight:700; text-align:right; }
   .summary-total{ display:flex; justify-content:space-between; align-items:baseline; margin:16px 0; padding-top:14px; border-top:2px solid var(--borde); }
-  .summary-total .amt{ font-size:24px; font-weight:700; color:var(--rojo); font-family:Georgia, serif; }
+  .summary-total .amt{ font-size:24px; font-weight:700; color:var(--rojo); font-family:var(--f-tit); }
   .summary-note{ font-size:11px; color:var(--gris); margin-bottom:16px; }
   .wa-ico{ width:20px; height:20px; flex:none; }
   .wa-btn{
@@ -566,7 +570,7 @@
   .contacto-suc .btn-wa-s{ display:inline-flex; align-items:center; gap:8px; margin-top:10px; min-height:44px; padding:0 14px; background:#25D366; color:#fff; border:2px solid var(--tinta); font-weight:700; font-size:13px; text-decoration:none; }
 
   footer{ background:var(--tinta); color:#fff; padding:36px 0; text-align:center; font-size:12.5px; }
-  footer .foot-logo{ font-family:Georgia, serif; font-size:20px; margin-bottom:8px; }
+  footer .foot-logo{ font-family:var(--f-tit); font-size:20px; margin-bottom:8px; }
 
   .floating-wa{
     position:fixed; bottom:24px; right:24px; z-index:60;
@@ -724,7 +728,7 @@
   .img-merch-bekind{ background-image:url("merch-bekind.webp"); background-size:cover; background-position:center; }
   .merch-row{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:22px; }
   .merch-card{ background:#fff; border:2px solid var(--tinta); box-shadow:4px 4px 0 var(--tinta); display:flex; flex-direction:column; min-width:0; }
-  .merch-img{ position:relative; aspect-ratio:4/5; background-color:var(--rosa-suave); background-size:cover; background-position:center; border-bottom:2px solid var(--tinta); display:flex; align-items:center; justify-content:center; font-family:Georgia,serif; font-size:13px; color:var(--rojo-oscuro); }
+  .merch-img{ position:relative; aspect-ratio:4/5; background-color:var(--rosa-suave); background-size:cover; background-position:center; border-bottom:2px solid var(--tinta); display:flex; align-items:center; justify-content:center; font-family:var(--f-tit); font-size:13px; color:var(--rojo-oscuro); }
   .merch-card.merch-ago .merch-img{ filter:grayscale(.7); opacity:.75; }
   .merch-badges{ position:absolute; top:10px; left:10px; right:10px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:6px; pointer-events:none; }
   .merch-badges .badge{ position:static; max-width:100%; overflow-wrap:anywhere; }
@@ -732,8 +736,8 @@
   .merch-info{ padding:14px 14px 16px; display:flex; flex-direction:column; gap:8px; flex:1; }
   .merch-info h3{ font-size:18px; line-height:1.25; overflow-wrap:anywhere; }
   .merch-desc{ font-size:13px; color:var(--gris); line-height:1.45; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-  .merch-precio{ font-family:Georgia,serif; font-size:19px; font-weight:700; color:var(--rojo); font-variant-numeric:tabular-nums; }
-  .merch-precio small{ font-family:'Helvetica Neue',Arial,sans-serif; font-size:13px; font-weight:600; color:var(--gris); }
+  .merch-precio{ font-family:var(--f-tit); font-size:19px; font-weight:700; color:var(--rojo); font-variant-numeric:tabular-nums; }
+  .merch-precio small{ font-family:var(--f-txt); font-size:13px; font-weight:600; color:var(--gris); }
   .merch-tallas{ display:flex; flex-wrap:wrap; gap:6px; }
   .talla{ min-width:44px; min-height:44px; padding:0 10px; background:#fff; color:var(--tinta); border:2px solid var(--tinta); font-weight:700; font-size:14px; touch-action:manipulation; -webkit-user-select:none; user-select:none;
     transition:transform 120ms cubic-bezier(.23,1,.32,1), background-color 120ms ease, color 120ms ease, border-color 160ms ease, box-shadow 160ms ease; }
@@ -759,6 +763,47 @@
   .b-cab{ border-bottom-color:var(--rojo); }
   .b-pago:has(input:checked){ background:var(--rosa); }
 </style>
+<script>
+/* Apariencia elegida en el panel (colores, fondo y letras). Se guarda en el teléfono para que no "parpadee". */
+var TEMA_SB = 'https://kizywhlnahblwhapfznt.supabase.co/storage/v1/object/public/';
+function temaMezcla(hex, blanco){ var n = parseInt(hex.slice(1), 16), f = function(c){ return Math.round(c + (255 - c) * blanco); }; return 'rgb(' + f(n >> 16 & 255) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
+function aplicarTema(t){
+  t = t || {};
+  var ok = function(k, re){ return typeof t[k] === 'string' && re.test(t[k]) ? t[k] : ''; };
+  var HEX = /^#[0-9A-Fa-f]{6}$/, NOM = /^[A-Za-z0-9 ]{2,40}$/, ARCH = /^[A-Za-z0-9._-]+\.(woff2|woff|ttf|otf)$/, FOTO = /^sitio\/[A-Za-z0-9._-]+\.(jpg|jpeg|png|webp)$/;
+  var rojo = ok('color_rojo', HEX), vino = ok('color_vino', HEX), crema = ok('color_crema', HEX), rosa = ok('color_rosa', HEX), tinta = ok('color_tinta', HEX), fondo = ok('color_fondo', HEX);
+  var css = ':root{', caras = '', links = [];
+  if(rojo) css += '--rojo:' + rojo + ';';
+  if(vino) css += '--rojo-oscuro:' + vino + ';';
+  if(crema) css += '--amarillo:' + crema + ';--amarillo-suave:' + crema + ';--amarillo-palido:' + crema + ';';
+  if(rosa) css += '--rosa:' + rosa + ';--rosa-suave:' + temaMezcla(rosa, .5) + ';--rosa-palido:' + temaMezcla(rosa, .7) + ';';
+  if(tinta) css += '--tinta:' + tinta + ';--borde:' + tinta + ';';
+  var ft = ok('fuente_titulos', NOM), fx = ok('fuente_texto', NOM), at = ok('fuente_titulos_archivo', ARCH), ax = ok('fuente_texto_archivo', ARCH);
+  if(at){ caras += "@font-face{font-family:'ETTitulos';src:url('" + TEMA_SB + 'fuentes/' + at + "');font-display:swap;}"; css += "--f-tit:'ETTitulos',Georgia,serif;"; }
+  else if(ft){ links.push(ft); css += "--f-tit:'" + ft + "',Georgia,serif;"; }
+  if(ax){ caras += "@font-face{font-family:'ETTexto';src:url('" + TEMA_SB + 'fuentes/' + ax + "');font-display:swap;}"; css += "--f-txt:'ETTexto','Helvetica Neue',Arial,sans-serif;"; }
+  else if(fx){ links.push(fx); css += "--f-txt:'" + fx + "','Helvetica Neue',Arial,sans-serif;"; }
+  css += '}';
+  var tipo = ok('fondo_tipo', /^(patron|imagen|color)$/), img = ok('fondo_imagen', FOTO), modo = ok('fondo_modo', /^(mosaico|cubrir)$/);
+  if(tipo === 'color' && fondo) css += 'body{background-image:none !important;background-color:' + fondo + ' !important;}';
+  else if(tipo === 'imagen' && img){
+    var u = "url('" + TEMA_SB + 'productos/' + img + "')";
+    if(modo === 'cubrir') css += 'body{background-image:none !important;' + (fondo ? 'background-color:' + fondo + ' !important;' : '') + '}body::before{content:"";position:fixed;inset:0;z-index:-1;background:' + u + ' center/cover no-repeat;}';
+    else css += 'body{background-image:' + u + ' !important;' + (fondo ? 'background-color:' + fondo + ' !important;' : '') + '}';
+  } else if(fondo) css += 'body{background-color:' + fondo + ' !important;}';
+  var st = document.getElementById('temaCSS');
+  if(!st){ st = document.createElement('style'); st.id = 'temaCSS'; document.head.appendChild(st); }
+  st.textContent = caras + css;
+  document.querySelectorAll('link[data-tema]').forEach(function(l){ if(links.indexOf(l.getAttribute('data-tema')) < 0) l.remove(); });
+  links.forEach(function(n){
+    if(document.querySelector('link[data-tema="' + n + '"]')) return;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.setAttribute('data-tema', n);
+    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(n).replace(/%20/g, '+') + '&display=swap';
+    document.head.appendChild(l);
+  });
+}
+try{ aplicarTema(JSON.parse(localStorage.getItem('et_tema') || '{}')); }catch(e){}
+</script>
 </head>
 <body>
 
@@ -799,7 +844,9 @@
     <ul class="menu-list" id="menuList">
       <li><a href="#" onclick="goPage('home'); return false;">Inicio</a></li>
       <li><a href="#" onclick="goPage('stock'); return false;">Menú del día</a></li>
-      <li><a href="#" onclick="goPage('menu'); return false;">Menú de bebidas</a></li>
+      <li><a href="#" onclick="goMenu('bebidas'); return false;">Bebidas</a></li>
+      <li><a href="#" onclick="goMenu('desayunos'); return false;">Desayunos</a></li>
+      <li><a href="#" onclick="goMenu('bowls'); return false;">Bowls</a></li>
       <li><a href="#" onclick="goPage('pasteles'); return false;">Pasteles</a></li>
       <li><a href="#" onclick="goPage('contacto'); return false;">Contacto</a></li>
     </ul>
@@ -843,7 +890,7 @@
       </div>
       <div class="path-grid">
         <div class="path-tile" onclick="goPage('stock')">
-          <div class="img-bg3 cat-bg" ></div>
+          <div class="img-bg3 cat-bg" id="tileDia"></div>
           <div class="path-label">
             <div class="path-tag">Hoy en tienda</div>
             <h3>Menú del día</h3>
@@ -852,7 +899,7 @@
           </div>
         </div>
         <div class="path-tile" onclick="goPage('pasteles')">
-          <div class="img-bg2 cat-bg" ></div>
+          <div class="img-bg2 cat-bg" id="tilePasteles"></div>
           <div class="path-label">
             <div class="path-tag">Bajo pedido</div>
             <h3>Pasteles</h3>
@@ -860,13 +907,31 @@
             <span class="path-cta">Ver y personalizar →</span>
           </div>
         </div>
-        <div class="path-tile" onclick="goPage('menu')">
-          <div class="img-bebidas-matcha cat-bg" ></div>
+        <div class="path-tile" onclick="goMenu('bebidas')">
+          <div class="img-bebidas-matcha cat-bg" id="tileMenu"></div>
           <div class="path-label">
             <div class="path-tag">Café y más</div>
-            <h3>Menú de bebidas</h3>
-            <p>Café, matcha, frappés, smoothies y bowls. Disponibles todos los días.</p>
-            <span class="path-cta">Ver el menú →</span>
+            <h3>Bebidas</h3>
+            <p>Café, matcha, frappés y smoothies. Disponibles todos los días.</p>
+            <span class="path-cta">Ver bebidas →</span>
+          </div>
+        </div>
+        <div class="path-tile" onclick="goMenu('desayunos')">
+          <div class="img-desayuno-toast cat-bg" id="tileDesayunos"></div>
+          <div class="path-label">
+            <div class="path-tag">Por la mañana</div>
+            <h3>Desayunos</h3>
+            <p>Toast, french toast, chilaquiles y más, hechos al momento.</p>
+            <span class="path-cta">Ver desayunos →</span>
+          </div>
+        </div>
+        <div class="path-tile" onclick="goMenu('bowls')">
+          <div class="img-bowl-acai cat-bg" id="tileBowls"></div>
+          <div class="path-label">
+            <div class="path-tag">Fresco</div>
+            <h3>Bowls</h3>
+            <p>Açaí, green y peanut: fruta, granola y toppings.</p>
+            <span class="path-cta">Ver bowls →</span>
           </div>
         </div>
       </div>
@@ -1119,9 +1184,9 @@
     <div class="img-bebidas-vasos slide" ></div>
     <div class="overlay"></div>
     <div class="hero-content container">
-      <div class="hc-eyebrow">Todos los días</div>
-      <h1>Menú de bebidas</h1>
-      <p>Café, matcha, frappés, smoothies y bowls — disponibles todos los días.</p>
+      <div class="hc-eyebrow" id="menuEyebrow">Todos los días</div>
+      <h1 id="menuTitulo">Bebidas</h1>
+      <p id="menuSub">Café, matcha, frappés y smoothies — disponibles todos los días.</p>
     </div>
   </div>
 
@@ -1293,6 +1358,7 @@ function initRotator(heroId, interval){
 initRotator('homeHero', 5000);
 initRotator('pastelesHero', 6000);
 initRotator('stockHero', 5500);
+initRotator('menuHero', 5500);
 
 /* ============ DATA (productos y precios reales de @eltallerdereposteria y cakes.my.canva.site) ============ */
 /* Los datos (pasteles, diseños, especiales, stock y opciones del personalizador)
@@ -1439,13 +1505,34 @@ function renderStock(){
   renderCatalogGrid(items, 'grid-stock');
 }
 
-/* ============ MENÚ DE BEBIDAS (bebidas y bowls, catálogo fijo) ============ */
-let menuFiltro = 'Todo';
-function menuCats(){ return ['Todo', ...new Set(menuFijo.map(p => p.sub || 'Otros'))]; }
+/* ============ BEBIDAS, DESAYUNOS Y BOWLS (cada uno es su propio apartado) ============ */
+let menuFiltro = 'Todo', MENU_MODO = 'bebidas';
+const MENU_TXT = {
+  bebidas:   ['Todos los días', 'Bebidas', 'Café, matcha, frappés y smoothies — disponibles todos los días.', 'bebidas'],
+  desayunos: ['Por la mañana', 'Desayunos', 'Hechos al momento. Pídelos para recoger en tu sucursal.', 'desayunos'],
+  bowls:     ['Fresco', 'Bowls', 'Fruta, granola y toppings — disponibles todos los días.', 'bowls']
+};
+function grupoMenu(p){ return p.grupo || (p.sub === 'Bowls' ? 'bowls' : 'bebidas'); }
+function itemsModo(){ return MENU_MODO === 'desayunos' ? DESAYUNOS : menuFijo.filter(p => grupoMenu(p) === MENU_MODO); }
+function goMenu(modo){
+  if(!MENU_TXT[modo]) modo = 'bebidas';
+  const cambia = MENU_MODO !== modo;
+  MENU_MODO = modo; if(cambia) menuFiltro = 'Todo';
+  const t = MENU_TXT[modo];
+  document.getElementById('menuEyebrow').textContent = t[0];
+  document.getElementById('menuTitulo').textContent = t[1];
+  document.getElementById('menuSub').textContent = t[2];
+  if(typeof aplicarPortadas === 'function') aplicarPortadas();
+  renderMenuTabs(); renderMenu();
+  goPage('menu');
+}
+function menuCats(){ const it = itemsModo(); const subs = [...new Set(it.map(p => p.sub || 'Otros'))]; return subs.length > 1 ? ['Todo', ...subs] : ['Todo']; }
 function renderMenuTabs(){
   if(menuCats().indexOf(menuFiltro) < 0) menuFiltro = 'Todo';
-  document.getElementById('menuTabs').innerHTML = menuCats().map((c, i) => {
-    const n = c === 'Todo' ? menuFijo.length : menuFijo.filter(p => (p.sub || 'Otros') === c).length;
+  const it = itemsModo(), tabs = document.getElementById('menuTabs');
+  tabs.style.display = menuCats().length > 1 ? '' : 'none';
+  tabs.innerHTML = menuCats().map((c, i) => {
+    const n = c === 'Todo' ? it.length : it.filter(p => (p.sub || 'Otros') === c).length;
     return `<div class="stock-tab ${c===menuFiltro?'active':''}" onclick="setMenuFiltroIdx(${i})">${esc(c)} (${n})</div>`;
   }).join('');
 }
@@ -1456,18 +1543,19 @@ function setMenuFiltro(c){
   renderMenu();
 }
 function renderMenu(){
-  const items = menuFiltro === 'Todo' ? menuFijo : menuFijo.filter(p => (p.sub || 'Otros') === menuFiltro);
+  const todos = itemsModo();
+  const items = menuFiltro === 'Todo' ? todos : todos.filter(p => (p.sub || 'Otros') === menuFiltro);
   const el = document.getElementById('grid-menu');
   if(estadoCarga === 'cargando' && !datosListos){ el.innerHTML = cargandoHTML(4, 'Cargando el menú y los precios…'); el.setAttribute('aria-busy', 'true'); return; }
   el.removeAttribute('aria-busy');
   if(!items.length && estadoCarga !== 'error'){
     el.innerHTML = `<div class="product-card card" style="grid-column:1/-1;padding:28px;text-align:center;">
-      <h3 style="margin-bottom:8px;">Muy pronto verás aquí el menú de esta sucursal</h3>
-      <div class="product-desc">Mientras tanto, pregúntanos por WhatsApp qué bebidas y bowls tenemos hoy.</div>
+      <h3 style="margin-bottom:8px;">Muy pronto verás aquí ${MENU_TXT[MENU_MODO][3]} de esta sucursal</h3>
+      <div class="product-desc">Mientras tanto, pregúntanos por WhatsApp qué ${MENU_TXT[MENU_MODO][3]} tenemos hoy.</div>
     </div>`;
     return;
   }
-  renderCatalogGrid(items, 'grid-menu');
+  renderCatalogGrid(MENU_MODO === 'bebidas' ? items : items.map(p => Object.assign({}, p, {sub: undefined})), 'grid-menu');
   if(estadoCarga === 'error') el.insertAdjacentHTML('afterbegin', avisoSinRedHTML());
 }
 
@@ -1506,7 +1594,7 @@ function renderSampler(){
   const deHoy = hoyConFoto.map(p => ({p, tag:p.cat, accion:`goPage('stock')`}));
   const fijos = [
     ...DESAYUNOS.filter(p => p.img || p.fotoUrl).map(p => ({p, tag:'Desayuno', accion: p.ref ? '' : `cotizarCard(${CARDS.push(p) - 1})`})),
-    ...bowls.map(p => ({p, tag:'Bowl', accion:`goPage('menu')`}))
+    ...bowls.map(p => ({p, tag:'Bowl', accion:`goMenu('bowls')`}))
   ];
   const pas = (sinHoy ? pasteles.filter(p => p.img || p.fotoUrl) : pasteles.slice(0, 1))
     .map(p => ({p:{...p, desde:true}, tag:'Pastel por pedido', accion:`goPage('pasteles')`, cta:'Ver y personalizar'}));
@@ -1525,7 +1613,7 @@ function renderSampler(){
   const sec = document.getElementById('promoSec');
   if(sec){
     sec.style.display = promos.length ? '' : 'none';
-    document.getElementById('promoRow').innerHTML = promos.map(p => tarjetaMuestra(p, p.cat === 'Bebidas y Bowls' ? (p.sub || 'Bebida') : p.cat, p.disp !== undefined ? `goPage('stock')` : (p.cat === 'Desayuno' ? `cotizarCard(${CARDS.push(p) - 1})` : `goPage('menu')`))).join('');
+    document.getElementById('promoRow').innerHTML = promos.map(p => tarjetaMuestra(p, p.cat === 'Bebidas y Bowls' ? (p.sub || 'Bebida') : p.cat, p.disp !== undefined ? `goPage('stock')` : (p.cat === 'Desayuno' ? `cotizarCard(${CARDS.push(p) - 1})` : `goMenu('${grupoMenu(p)}')`))).join('');
   }
 }
 
@@ -1919,7 +2007,7 @@ async function cargarDatosReales(){
         img: FOTO_DESAYUNO[r.nombre], fotoUrl: fotoPublica(r.foto_path), promo: promoTexto(r), ref:{origen:'menu', id:r.id}, desayuno:true, pr:promoDatos(r)}));
       menuFijo = m.data.filter(r => !(r.seccion === 'Desayunos' || r.tipo === 'comida')).map(r => {
         const est = fijo.find(x => x.nombre === r.nombre && x.sub === r.seccion) || {};
-        return {cat:'Bebidas y Bowls', sub:r.seccion, nombre:r.nombre, desc:r.descripcion || est.desc || '', precio:r.precio, precioGrande:r.precio_grande || undefined, img:est.img, fotoUrl:fotoPublica(r.foto_path), promo:promoTexto(r), ref:{origen:'menu', id:r.id}, pr:promoDatos(r)};
+        return {cat:'Bebidas y Bowls', sub:r.seccion, grupo:(r.tipo === 'bowl' || r.seccion === 'Bowls') ? 'bowls' : 'bebidas', nombre:r.nombre, desc:r.descripcion || est.desc || '', precio:r.precio, precioGrande:r.precio_grande || undefined, img:est.img, fotoUrl:fotoPublica(r.foto_path), promo:promoTexto(r), ref:{origen:'menu', id:r.id}, pr:promoDatos(r)};
       });
     }
     if(!d.error){
@@ -2127,22 +2215,26 @@ function renderSummary(){
 
 /* ============ CONTENIDO EDITABLE DESDE EL PANEL (textos, fotos, experiencias y catálogo) ============
    Si algo no está en la base de datos, se queda lo que trae la página. */
-const CONT = {textos:{}, fotos:null, exps:null, cat:null, merch:null};
+const CONT = {textos:{}, fotos:null, exps:null, cat:null, merch:null, tema:null, portadas:null};
 async function cargarContenido(){
   if(!SB) return;
   try{
-    const [t, f, e, c, m] = await conLimite(Promise.all([
+    const [t, f, e, c, m, a, pt] = await conLimite(Promise.all([
       SB.from('sitio_textos').select('clave,valor'),
       SB.from('sitio_fotos').select('id,grupo,foto_path,img_base,orden').eq('activo', true).order('orden').order('id'),
       SB.from('experiencias').select('id,sucursal,etiqueta,titulo,texto,foto_path,img_base,desde,hasta,destacada,orden').eq('activo', true).order('destacada', {ascending:false}).order('orden').order('id'),
       SB.from('catalogo').select('id,tipo,nombre,descripcion,precio,base,relleno,cobertura,badge,foto_path,img_base,diagrama_base,orden,ocultar_en').eq('activo', true).order('orden').order('id'),
-      SB.from('mercancia').select('id,nombre,descripcion,precio,etiqueta,tallas,agotadas,agotado,foto_path,img_base,orden,ocultar_en').eq('activo', true).order('orden').order('id')
+      SB.from('mercancia').select('id,nombre,descripcion,precio,etiqueta,tallas,agotadas,agotado,foto_path,img_base,orden,ocultar_en').eq('activo', true).order('orden').order('id'),
+      SB.from('sitio_tema').select('clave,valor'),
+      SB.from('sitio_portadas').select('id,seccion,foto_path,img_base,orden').order('orden').order('id')
     ]), 12000);
     if(!t.error) (t.data || []).forEach(r => { if(r.valor && r.valor.trim()) CONT.textos[r.clave] = r.valor; });
     if(!f.error) CONT.fotos = f.data || [];
     if(!e.error) CONT.exps = e.data || [];
     if(!c.error && c.data && c.data.length) CONT.cat = c.data;
     if(!m.error) CONT.merch = m.data || [];
+    if(!a.error){ CONT.tema = {}; (a.data || []).forEach(r => { CONT.tema[r.clave] = r.valor; }); aplicarTema(CONT.tema); try{ localStorage.setItem('et_tema', JSON.stringify(CONT.tema)); }catch(err){} }
+    if(!pt.error) CONT.portadas = pt.data || [];
   }catch(err){ /* sin conexión: se queda lo de la página */ }
   aplicarContenido();
 }
@@ -2203,6 +2295,30 @@ function aplicarContenido(){
     recalcularPasteles(); renderGridsFijos(); renderSampler();
   }
   renderMerch();
+  aplicarPortadas();
+}
+/* Fotos de portadas (arriba de cada página) y de los 3 accesos de la portada */
+function aplicarPortadas(){
+  if(!CONT.portadas) return;
+  const sec = s => CONT.portadas.filter(x => x.seccion === s && (x.foto_path || /^[a-z0-9-]+$/.test(x.img_base || '')));
+  [['hero_pasteles','pastelesHero'],['hero_dia','stockHero'],[MENU_MODO === 'bebidas' ? 'hero_menu' : 'hero_' + MENU_MODO,'menuHero']].forEach(([s, id]) => {
+    const hero = document.getElementById(id), fs = sec(s);
+    if(!hero || !fs.length || hero.dataset.ver === JSON.stringify(fs)) return;
+    hero.dataset.ver = JSON.stringify(fs);
+    hero.querySelectorAll('.slide').forEach(x => x.remove());
+    fs.forEach((r, k) => {
+      const d = document.createElement('div');
+      d.className = 'slide' + (k === 0 ? ' active' : '') + (r.foto_path ? '' : ' img-' + r.img_base);
+      if(r.foto_path) d.style.backgroundImage = 'url("' + fondoFoto(r) + '")';
+      hero.insertBefore(d, hero.querySelector('.overlay'));
+    });
+  });
+  [['tile_dia','tileDia'],['tile_pasteles','tilePasteles'],['tile_menu','tileMenu'],['tile_desayunos','tileDesayunos'],['tile_bowls','tileBowls']].forEach(([s, id]) => {
+    const el = document.getElementById(id), f = sec(s)[0];
+    if(!el || !f) return;
+    el.className = 'cat-bg' + (f.foto_path ? '' : ' img-' + f.img_base);
+    el.style.backgroundImage = f.foto_path ? 'url("' + fondoFoto(f) + '")' : '';
+  });
 }
 /* ============ MERCH: se pide por WhatsApp a la sucursal elegida ============ */
 const MERCH_TALLA = {};   // talla elegida por producto
