@@ -105,8 +105,8 @@ function msgHTML(){
 function val(id){ var e = $(id); return e ? e.value : ''; }
 function checked(id){ var e = $(id); return !!(e && e.checked); }
 
-/* Reduce la foto en el teléfono antes de subirla (máx. 1000 px, JPG) */
-function reducirFoto(file){
+/* Reduce la foto en el teléfono antes de subirla (máx. 1000 px; WebP si el teléfono puede, si no JPG) */
+function reducirFoto(file, maxLado){
   return new Promise(function(res, rej){
     if(!file || !/^image\//.test(file.type)) return rej(new Error('El archivo no es una imagen.'));
     if(file.size > 15 * 1024 * 1024) return rej(new Error('La foto es demasiado grande.'));
@@ -114,13 +114,16 @@ function reducirFoto(file){
     var img = new Image();
     img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('No se pudo leer la foto.')); };
     img.onload = function(){
-      var max = 1000, w = img.naturalWidth, h = img.naturalHeight;
+      var max = maxLado || 1000, w = img.naturalWidth, h = img.naturalHeight;
       var k = Math.min(1, max / Math.max(w, h));
       var c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(w*k)); c.height = Math.max(1, Math.round(h*k));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      c.toBlob(function(b){ b ? res(b) : rej(new Error('No se pudo procesar la foto.')); }, 'image/jpeg', 0.8);
+      c.toBlob(function(b){
+        if(b && b.type === 'image/webp') return res(b);
+        c.toBlob(function(j){ j ? res(j) : rej(new Error('No se pudo procesar la foto.')); }, 'image/jpeg', 0.8);
+      }, 'image/webp', 0.8);
     };
     img.src = url;
   });
@@ -129,12 +132,14 @@ function uid(){
   if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
-async function subirFoto(inputId, carpeta){
+async function subirFoto(inputId, carpeta, maxLado){
   var inp = $(inputId);
   if(!inp || !inp.files || !inp.files[0]) return null;
-  var blob = await reducirFoto(inp.files[0]);
-  var path = carpeta + '/' + uid() + '.jpg';
-  var r = await sb.storage.from(BUCKET).upload(path, blob, {contentType:'image/jpeg', upsert:false});
+  var blob = await reducirFoto(inp.files[0], maxLado);
+  var webp = blob.type === 'image/webp';
+  var path = carpeta + '/' + uid() + (webp ? '.webp' : '.jpg');
+  // nombre único → se puede guardar en caché un año (menos descargas)
+  var r = await sb.storage.from(BUCKET).upload(path, blob, {contentType: webp ? 'image/webp' : 'image/jpeg', cacheControl:'31536000', upsert:false});
   if(r.error) throw r.error;
   return path;
 }
@@ -474,7 +479,7 @@ function diaForm(p){
     (p ? '' : '<div class="fld"><label for="dCan">Piezas de hoy</label><input id="dCan" type="number" min="0" step="1" inputmode="numeric" value=""></div>') +
     '</div>' +
     '<div class="fld"><label for="dDes">Descripción (opcional)</label><input id="dDes" type="text" maxlength="300" value="' + esc(e.descripcion) + '"></div>' +
-    '<div class="fld"><label for="dFoto">' + (p && p.foto_path ? 'Cambiar foto' : 'Foto') + ' (opcional)</label><input id="dFoto" type="file" accept="image/*" capture="environment"><div class="note">Se reduce sola antes de subirla. Las fotos del día se borran a los 2 días.</div></div>' +
+    '<div class="fld"><label for="dFoto">' + (p && p.foto_path ? 'Cambiar foto' : 'Foto') + ' (opcional)</label><input id="dFoto" type="file" accept="image/*" capture="environment"><div class="note">Se reduce sola antes de subirla. "Traer productos de ayer" conserva la foto.</div></div>' +
     promoCampos(e) +
     '<div class="err-t" id="fErr"></div>' +
     '<div class="acts"><button class="btn-o" data-a="cerrar">Cancelar</button><button class="btn-r" data-a="' + (p ? 'diaEdit' : 'diaNuevo') + '"' + (p ? ' data-id="' + p.id + '"' : '') + '>Guardar</button></div></div>';
@@ -553,11 +558,11 @@ async function diaEdit(id){
 }
 async function copiarAyer(){
   var ayer = sumarDias(S.hoy, -1);
-  var r = await sb.from('productos_dia').select('categoria,nombre,descripcion,precio').eq('fecha', ayer).eq('sucursal', S.suc);
+  var r = await sb.from('productos_dia').select('categoria,nombre,descripcion,precio,foto_path').eq('fecha', ayer).eq('sucursal', S.suc);
   if(r.error) throw r.error;
   var hoyN = {}; S.dia.forEach(function(p){ hoyN[p.nombre.toLowerCase()] = 1; });
   var nuevos = (r.data || []).filter(function(p){ return !hoyN[p.nombre.toLowerCase()]; })
-    .map(function(p){ return {fecha:S.hoy, sucursal:S.suc, categoria:p.categoria, nombre:p.nombre, descripcion:p.descripcion, precio:p.precio, cantidad:0, disponible:false}; });
+    .map(function(p){ return {fecha:S.hoy, sucursal:S.suc, categoria:p.categoria, nombre:p.nombre, descripcion:p.descripcion, precio:p.precio, foto_path:p.foto_path || null, cantidad:0, disponible:false}; });
   if(!nuevos.length){ ok('No hay productos de ayer para traer (o ya están todos).'); return; }
   var ins = await sb.from('productos_dia').insert(nuevos).select();
   if(ins.error) throw ins.error;
@@ -1598,7 +1603,7 @@ async function guardarTextos(){
 }
 async function fotoNueva(grupo){
   if(['inicio','quienes','equipo'].indexOf(grupo) < 0) return;
-  var path = await E.subirFoto('cfFoto', 'sitio'); if(!path) throw new Error('Elige una foto.');
+  var path = await E.subirFoto('cfFoto', 'sitio', 1600); if(!path) throw new Error('Elige una foto.');
   var ult = S.cFotos.filter(function(f){ return f.grupo === grupo; }).reduce(function(m, f){ return Math.max(m, f.orden || 0); }, 0);
   var r = await sb.from('sitio_fotos').insert({grupo:grupo, foto_path:path, orden:ult + 10}); if(r.error) throw r.error;
   S.abierto = null; E.ok('Foto agregada.');
@@ -2041,7 +2046,7 @@ async function subirFuente(inputId){
   if(f.size > 2 * 1024 * 1024) throw new Error('El archivo de letra pesa más de 2 MB.');
   var ext = m[1].toLowerCase(), nombre = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)) + '.' + ext;
   var cuerpo = new Blob([f], {type: 'font/' + ext});   // el tipo correcto aunque Windows lo marque distinto
-  var r = await sb.storage.from('fuentes').upload(nombre, cuerpo, {contentType: 'font/' + ext, upsert: false});
+  var r = await sb.storage.from('fuentes').upload(nombre, cuerpo, {contentType: 'font/' + ext, cacheControl: '31536000', upsert: false});
   if(r.error) throw r.error;
   return nombre;
 }
@@ -2054,7 +2059,7 @@ async function guardar(){
     poner(x[0], v === x[2].toLowerCase() ? '' : v);
   });
   var tipo = (document.querySelector('input[name="apFt"]:checked') || {}).value || 'patron';
-  var foto = await E.subirFoto('apFondo', 'sitio');
+  var foto = await E.subirFoto('apFondo', 'sitio', 1600);
   var img = foto || T('fondo_imagen');
   if(tipo === 'imagen' && !img) throw new Error('Sube una imagen para el fondo, o elige otra opción.');
   poner('fondo_tipo', tipo === 'patron' ? '' : tipo);
@@ -2085,7 +2090,7 @@ async function quitarFuente(k){
 }
 async function portNueva(sec){
   if(!PORTADAS.some(function(g){ return g[0] === sec; })) return;
-  var path = await E.subirFoto('apPF', 'sitio'); if(!path) throw new Error('Elige una foto.');
+  var path = await E.subirFoto('apPF', 'sitio', 1600); if(!path) throw new Error('Elige una foto.');
   var ult = S.apPort.filter(function(f){ return f.seccion === sec; }).reduce(function(m, f){ return Math.max(m, f.orden || 0); }, 0);
   var r = await sb.from('sitio_portadas').insert({seccion:sec, foto_path:path, orden:ult + 10}); if(r.error) throw r.error;
   S.abierto = null; E.ok('Foto agregada.');
