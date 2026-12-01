@@ -123,7 +123,8 @@
   .suc-op{ display:block; width:100%; text-align:left; background:#fff; border:2px solid var(--tinta); padding:12px 14px; margin-top:10px; }
   .suc-op b{ display:block; font-family:var(--f-tit); font-size:18px; color:var(--rojo); }
   .suc-op span{ font-size:13px; color:var(--gris); }
-  .suc-op:hover, .suc-op.on{ background:var(--amarillo); }
+  .suc-op.on{ background:var(--amarillo); }
+@media (hover:hover) and (pointer:fine){ .suc-op:hover{ background:var(--amarillo); } }
   #bolsaVelo{ justify-content:flex-end; }
   .bolsa{ background:#fff; width:100%; max-width:440px; height:100%; overflow-y:auto; border-left:3px solid var(--tinta); padding:18px; }
   .b-cab{ display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:4px solid var(--amarillo); padding-bottom:10px; margin-bottom:10px; }
@@ -185,7 +186,8 @@
     font-family:var(--f-tit); font-size:34px; color:#fff; font-weight:700;
     padding:4px 10px; border-bottom:3px solid transparent;
   }
-  .menu-list a:hover, .menu-list a.active{ border-bottom:3px solid var(--amarillo); }
+  .menu-list a.active{ border-bottom:3px solid var(--amarillo); }
+@media (hover:hover) and (pointer:fine){ .menu-list a:hover{ border-bottom:3px solid var(--amarillo); } }
   .menu-sub{ text-align:center; margin-top:36px; }
   .menu-sub a{ color:#fff; font-size:13px; text-transform:uppercase; letter-spacing:1px; opacity:.85; }
 
@@ -418,6 +420,11 @@
     margin-right:-2px; cursor:pointer;
   }
   .stock-tab.active{ background:var(--rojo); color:#fff; border-color:var(--borde); }
+  @media (max-width:640px){
+    .stock-tabs{ flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; scroll-padding-left:16px; }
+    .stock-tabs::-webkit-scrollbar{ display:none; }
+    .stock-tab{ flex:0 0 auto; white-space:nowrap; }
+  }
   .agotado{ opacity:.45; }
   .agotado .product-cta{ pointer-events:none; }
 
@@ -569,7 +576,7 @@
   .contacto-suc p{ margin:0 0 4px !important; font-size:13.5px; color:var(--gris); }
   .contacto-suc .btn-wa-s{ display:inline-flex; align-items:center; gap:8px; margin-top:10px; min-height:44px; padding:0 14px; background:#25D366; color:#fff; border:2px solid var(--tinta); font-weight:700; font-size:13px; text-decoration:none; }
 
-  footer{ background:var(--tinta); color:#fff; padding:36px 0; text-align:center; font-size:12.5px; }
+  footer{ background:var(--tinta); color:#fff; padding:36px 0 112px; text-align:center; font-size:12.5px; }
   footer .foot-logo{ font-family:var(--f-tit); font-size:20px; margin-bottom:8px; }
 
   .floating-wa{
@@ -794,6 +801,7 @@ function aplicarTema(t){
   var st = document.getElementById('temaCSS');
   if(!st){ st = document.createElement('style'); st.id = 'temaCSS'; document.head.appendChild(st); }
   st.textContent = caras + css;
+  var mt = document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content', rojo || '#C0272D');
   document.querySelectorAll('link[data-tema]').forEach(function(l){ if(links.indexOf(l.getAttribute('data-tema')) < 0) l.remove(); });
   links.forEach(function(n){
     if(document.querySelector('link[data-tema="' + n + '"]')) return;
@@ -1478,8 +1486,10 @@ const stockCats = ['Todos', 'Pan', 'Galletas', 'Especiales'];
 let stockFiltro = 'Todos';
 
 function renderStockTabs(){
-  document.getElementById('stockTabs').innerHTML = stockCats.map(c => {
-    const n = c === 'Todos' ? stockDiario.length : stockDiario.filter(p => p.cat === c).length;
+  const cuenta = c => c === 'Todos' ? stockDiario.length : stockDiario.filter(p => p.cat === c).length;
+  if(datosListos && stockFiltro !== 'Todos' && !cuenta(stockFiltro)) stockFiltro = 'Todos';
+  document.getElementById('stockTabs').innerHTML = stockCats.filter(c => c === 'Todos' || !datosListos || cuenta(c) > 0).map(c => {
+    const n = cuenta(c);
     return `<div class="stock-tab ${c===stockFiltro?'active':''}" onclick="setStockFiltro('${c}')">${c}${datosListos ? ' (' + n + ')' : ''}</div>`;
   }).join('');
 }
@@ -1535,6 +1545,8 @@ function renderMenuTabs(){
     const n = c === 'Todo' ? it.length : it.filter(p => (p.sub || 'Otros') === c).length;
     return `<div class="stock-tab ${c===menuFiltro?'active':''}" onclick="setMenuFiltroIdx(${i})">${esc(c)} (${n})</div>`;
   }).join('');
+  const act = tabs.querySelector('.stock-tab.active');
+  if(act && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = Math.max(0, act.offsetLeft - tabs.offsetLeft - 16);
 }
 function setMenuFiltroIdx(i){ const c = menuCats()[i]; if(c !== undefined) setMenuFiltro(c); }
 function setMenuFiltro(c){
@@ -2298,9 +2310,10 @@ function aplicarContenido(){
   aplicarPortadas();
 }
 /* Fotos de portadas (arriba de cada página) y de los 3 accesos de la portada */
+const PORT_BASE = {hero_menu:['bebidas-matcha','bebidas-seltzer','bebidas-vasos'], hero_desayunos:['desayuno-toast','desayuno-french'], hero_bowls:['bowl-acai','bowl-green','bowl-peanut']};
 function aplicarPortadas(){
-  if(!CONT.portadas) return;
-  const sec = s => CONT.portadas.filter(x => x.seccion === s && (x.foto_path || /^[a-z0-9-]+$/.test(x.img_base || '')));
+  const todas = CONT.portadas || [];
+  const sec = s => { const f = todas.filter(x => x.seccion === s && (x.foto_path || /^[a-z0-9-]+$/.test(x.img_base || ''))); return f.length ? f : (PORT_BASE[s] || []).map(b => ({img_base:b})); };
   [['hero_pasteles','pastelesHero'],['hero_dia','stockHero'],[MENU_MODO === 'bebidas' ? 'hero_menu' : 'hero_' + MENU_MODO,'menuHero']].forEach(([s, id]) => {
     const hero = document.getElementById(id), fs = sec(s);
     if(!hero || !fs.length || hero.dataset.ver === JSON.stringify(fs)) return;
