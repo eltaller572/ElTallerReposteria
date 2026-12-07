@@ -1623,6 +1623,11 @@ function expForm(x){
     '<div class="fld"><label for="exX">Texto (opcional)</label><textarea id="exX" maxlength="400">' + esc(e.texto) + '</textarea></div>' +
     '<div class="grid2"><div class="fld"><label for="exS">Sucursal</label><select id="exS">' + sucs + '</select></div>' +
     '<div class="fld"><label><input id="exD" type="checkbox"' + (e.destacada ? ' checked' : '') + '> Destacada (sale grande)</label></div></div>' +
+    '<div class="grid2"><div class="fld"><label for="exFe">Fecha de la experiencia (opcional)</label><input id="exFe" type="date" value="' + esc(e.fecha) + '"></div>' +
+    '<div class="fld"><label for="exH">Hora (opcional)</label><input id="exH" type="time" value="' + esc(e.hora ? String(e.hora).slice(0, 5) : '') + '"></div></div>' +
+    '<div class="grid2"><div class="fld"><label for="exP">Precio por persona (opcional)</label><input id="exP" type="text" inputmode="decimal" maxlength="10" placeholder="Ej. 350" value="' + esc(e.precio == null ? '' : e.precio) + '"></div>' +
+    '<div class="fld"><label for="exL">Lugares disponibles (vacío = sin límite)</label><input id="exL" type="number" inputmode="numeric" min="0" max="999" step="1" value="' + esc(e.lugares == null ? '' : e.lugares) + '"></div></div>' +
+    '<div class="note" style="margin:-4px 0 10px">Con fecha, la tarjeta se oculta sola al día siguiente. En la página sale el botón "Aparta tu lugar", que abre WhatsApp con el nombre y la fecha.</div>' +
     '<div class="grid2"><div class="fld"><label for="exI">Se muestra desde (opcional)</label><input id="exI" type="date" value="' + esc(e.desde) + '"></div>' +
     '<div class="fld"><label for="exF">Se oculta después del (opcional)</label><input id="exF" type="date" value="' + esc(e.hasta) + '"></div></div>' +
     '<div class="fld"><label for="exFoto">' + (x && (x.foto_path || x.img_base) ? 'Cambiar foto' : 'Foto') + '</label><input id="exFoto" type="file" accept="image/*"></div>' +
@@ -1635,11 +1640,13 @@ function vistaExp(){
   if(S.abierto === 'exNueva') h += '<div style="padding:0 16px 12px">' + expForm(null) + '</div>';
   if(!S.cExp.length) h += '<div class="empty">Todavía no hay experiencias.</div>';
   S.cExp.forEach(function(x){
-    var estado = !x.activo ? 'Oculta' : (x.hasta && x.hasta < hoy) ? 'Ya terminó' : (x.desde && x.desde > hoy) ? 'Próximamente' : 'Visible';
+    var estado = !x.activo ? 'Oculta' : (x.fecha && x.fecha < hoy) ? 'Ya pasó' : (x.hasta && x.hasta < hoy) ? 'Ya terminó' : (x.desde && x.desde > hoy) ? 'Próximamente' : 'Visible';
+    var datos = [x.fecha ? x.fecha + (x.hora ? ' ' + String(x.hora).slice(0, 5) : '') : '', x.precio != null ? fm(x.precio) + ' por persona' : '', x.lugares == null ? '' : x.lugares === 0 ? 'Lleno' : x.lugares === 1 ? 'Queda 1 lugar' : 'Quedan ' + x.lugares + ' lugares'].filter(Boolean).join(' · ');
     var fechas = (x.desde || x.hasta) ? ' · ' + (x.desde ? 'del ' + x.desde : '') + (x.hasta ? ' al ' + x.hasta : '') : '';
     h += '<div class="row' + (estado === 'Visible' ? '' : ' off') + '">' + miniFoto(x, x.titulo) +
-      '<div class="nm"><b>' + esc(x.titulo) + (x.destacada ? ' <span class="tag y">Destacada</span>' : '') + '</b><small>' + esc(x.sucursal ? E.sucNombre(x.sucursal) : 'Todas las sucursales') + esc(fechas) + '</small><small>' + esc(estado) + '</small></div>' +
-      '<div class="ctl"><button class="' + (x.activo ? 'btn-r' : 'btn-o') + ' btn-s" data-a="ctTog" data-t="experiencias" data-id="' + x.id + '">' + (x.activo ? 'Visible' : 'Oculta') + '</button>' +
+      '<div class="nm"><b>' + esc(x.titulo) + (x.destacada ? ' <span class="tag y">Destacada</span>' : '') + '</b><small>' + esc(x.sucursal ? E.sucNombre(x.sucursal) : 'Todas las sucursales') + esc(fechas) + '</small>' + (datos ? '<small>' + esc(datos) + '</small>' : '') + '<small>' + esc(estado) + '</small></div>' +
+      '<div class="ctl">' + (x.lugares == null ? '' : '<button class="btn-o btn-s" data-a="ctLug" data-id="' + x.id + '" data-d="-1" aria-label="Un lugar menos"' + (x.lugares === 0 ? ' disabled' : '') + '>−1 lugar</button><button class="btn-o btn-s" data-a="ctLug" data-id="' + x.id + '" data-d="1" aria-label="Un lugar más">+1</button>') +
+      '<button class="' + (x.activo ? 'btn-r' : 'btn-o') + ' btn-s" data-a="ctTog" data-t="experiencias" data-id="' + x.id + '">' + (x.activo ? 'Visible' : 'Oculta') + '</button>' +
       flechas('experiencias', x.id) +
       '<button class="btn-p btn-s" data-a="abrir" data-k="exE:' + x.id + '">Editar</button><button class="btn-o btn-s" data-a="abrir" data-k="exB:' + x.id + '">Borrar</button></div>';
     if(S.abierto === 'exE:' + x.id) h += expForm(x);
@@ -1653,6 +1660,12 @@ async function expGuardar(id){
   var d = {titulo:titulo, etiqueta:val('exE').trim() || null, texto:val('exX').trim() || null, sucursal:val('exS') || null,
     destacada:E.checked('exD'), desde:val('exI') || null, hasta:val('exF') || null};
   if(d.desde && d.hasta && d.hasta < d.desde) throw new Error('La fecha de fin debe ser después del inicio.');
+  d.fecha = val('exFe') || null; d.hora = val('exH') || null;
+  if(d.hora && !d.fecha) throw new Error('Pon también la fecha de la experiencia.');
+  var pr = val('exP').trim(); d.precio = null;
+  if(pr){ var n = num(pr); if(!(n > 0 && n <= 100000)) throw new Error('Revisa el precio por persona.'); d.precio = n; }
+  var lg = val('exL').trim(); d.lugares = null;
+  if(lg !== ''){ var l = Number(lg); if(!(Number.isInteger(l) && l >= 0 && l <= 999)) throw new Error('Los lugares deben ser un número entero de 0 a 999.'); d.lugares = l; }
   var foto = await E.subirFoto('exFoto', 'sitio'); if(foto) d.foto_path = foto;
   var r;
   if(id) r = await sb.from('experiencias').update(d).eq('id', id);
@@ -1730,6 +1743,12 @@ async function tog(tabla, id){
   var x = filas(tabla).filter(function(r){ return String(r.id) === String(id); })[0]; if(!x) return;
   var r = await sb.from(tabla).update({activo: !x.activo}).eq('id', id); if(r.error) throw r.error;
 }
+async function lugares(id, delta){
+  var x = S.cExp.filter(function(r){ return String(r.id) === String(id); })[0]; if(!x || x.lugares == null) return;
+  var n = Math.max(0, Math.min(999, x.lugares + (delta > 0 ? 1 : -1)));
+  var r = await sb.from('experiencias').update({lugares: n}).eq('id', id); if(r.error) throw r.error;
+  E.ok(n === 0 ? x.titulo + ': ya está lleno.' : x.titulo + ': ' + (n === 1 ? 'queda 1 lugar.' : 'quedan ' + n + ' lugares.'));
+}
 async function mover(tabla, id, dir){
   if(!TABLAS[tabla]) return;
   var xs = filas(tabla), x = xs.filter(function(r){ return String(r.id) === String(id); })[0]; if(!x) return;
@@ -1758,6 +1777,7 @@ E.ACC_EXTRA = {
   ctExpGuardar: function(b, correr){ return correr(b, function(){ return expGuardar(b.getAttribute('data-id')); }, true); },
   ctCatGuardar: function(b, correr){ return correr(b, function(){ return catGuardar(b.getAttribute('data-id'), b.getAttribute('data-tipo')); }, true); },
   ctTog: function(b, correr){ return correr(null, function(){ return tog(b.getAttribute('data-t'), b.getAttribute('data-id')); }, true); },
+  ctLug: function(b, correr){ return correr(null, function(){ return lugares(b.getAttribute('data-id'), Number(b.getAttribute('data-d'))); }, true); },
   ctMover: function(b, correr){ return correr(null, function(){ return mover(b.getAttribute('data-t'), b.getAttribute('data-id'), b.getAttribute('data-d')); }, true); },
   ctBorrar: function(b, correr){ return correr(b, function(){ return borrar(b.getAttribute('data-t'), b.getAttribute('data-id')); }, true); }
 };

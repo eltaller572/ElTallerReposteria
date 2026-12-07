@@ -286,10 +286,17 @@
   @media (hover:hover) and (pointer:fine){ .evento-card:hover{ transform:translate(-3px,-3px); box-shadow:5px 5px 0 var(--tinta); } }
   .ev-bg{ position:absolute; inset:0; background-size:cover; background-position:center; }
   .ev-bg::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(143,28,33,.05) 35%, rgba(36,16,16,.82) 100%); }
-  .ev-label{ position:relative; z-index:2; padding:18px; color:#fff; width:100%; }
+  .ev-label{ position:relative; z-index:2; padding:18px; color:#fff; width:100%; text-shadow:0 1px 3px rgba(36,16,16,.6); }
+  .ev-tag, .ev-lug, .ev-apartar{ text-shadow:none; }
   .ev-tag{ display:inline-block; background:var(--rojo); color:#fff; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:1.2px; padding:4px 9px; margin-bottom:8px; }
   .ev-label h3{ font-family:var(--f-tit); font-size:20px; }
   .ev-label p{ font-size:13px; opacity:.9; margin:6px 0 0; max-width:340px; }
+  .ev-info{ display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:13px; font-weight:700; }
+  .ev-lug{ display:inline-block; padding:3px 8px; background:var(--amarillo); color:var(--tinta); font-size:11px; text-transform:uppercase; letter-spacing:.8px; }
+  .ev-lug.lleno{ background:var(--rojo); color:#fff; }
+  .ev-apartar{ display:inline-flex; align-items:center; gap:8px; margin-top:12px; min-height:44px; padding:0 16px; background:var(--amarillo); color:var(--tinta); border:2px solid var(--tinta); box-shadow:3px 3px 0 var(--tinta); font:700 13px/1 var(--f-txt); text-transform:uppercase; letter-spacing:.6px; cursor:pointer; touch-action:manipulation; }
+  .ev-apartar:active{ transform:translate(2px,2px); box-shadow:none; }
+  @media (hover:hover) and (pointer:fine){ .ev-apartar:hover{ background:var(--rosa); } }
 
 
   .diagrama-toggle{
@@ -2234,7 +2241,7 @@ async function cargarContenido(){
     const [t, f, e, c, m, a, pt] = await conLimite(Promise.all([
       SB.from('sitio_textos').select('clave,valor'),
       SB.from('sitio_fotos').select('id,grupo,foto_path,img_base,orden').eq('activo', true).order('orden').order('id'),
-      SB.from('experiencias').select('id,sucursal,etiqueta,titulo,texto,foto_path,img_base,desde,hasta,destacada,orden').eq('activo', true).order('destacada', {ascending:false}).order('orden').order('id'),
+      SB.from('experiencias').select('id,sucursal,etiqueta,titulo,texto,foto_path,img_base,desde,hasta,destacada,orden,fecha,hora,precio,lugares').eq('activo', true).order('destacada', {ascending:false}).order('orden').order('id'),
       SB.from('catalogo').select('id,tipo,nombre,descripcion,precio,base,relleno,cobertura,badge,foto_path,img_base,diagrama_base,orden,ocultar_en').eq('activo', true).order('orden').order('id'),
       SB.from('mercancia').select('id,nombre,descripcion,precio,etiqueta,tallas,agotadas,agotado,foto_path,img_base,orden,ocultar_en').eq('activo', true).order('orden').order('id'),
       SB.from('sitio_tema').select('clave,valor'),
@@ -2289,11 +2296,11 @@ function aplicarContenido(){
   const grid = document.getElementById('eventoGrid');
   if(grid && CONT.exps){
     const hoy = fechaMX();
-    const lista = CONT.exps.filter(x => (!x.sucursal || x.sucursal === SUC) && (!x.desde || x.desde <= hoy) && (!x.hasta || x.hasta >= hoy));
+    const lista = CONT.exps.filter(x => (!x.sucursal || x.sucursal === SUC) && (!x.desde || x.desde <= hoy) && (!x.hasta || x.hasta >= hoy) && (!x.fecha || x.fecha >= hoy));
     grid.style.display = lista.length ? '' : 'none';
     grid.innerHTML = lista.map((x, k) => `<div class="evento-card${k === 0 && x.destacada ? ' grande' : ''}">
         <div class="ev-bg${x.foto_path ? '' : (x.img_base ? ' img-' + esc(x.img_base) : '')}"${x.foto_path ? ` style="background-image:url('${fondoFoto(x)}');background-size:cover;background-position:center"` : ''}></div>
-        <div class="ev-label">${x.etiqueta ? `<div class="ev-tag">${esc(x.etiqueta)}</div>` : ''}<h3>${esc(x.titulo)}</h3>${x.texto ? `<p>${esc(x.texto)}</p>` : ''}</div>
+        <div class="ev-label">${x.etiqueta ? `<div class="ev-tag">${esc(x.etiqueta)}</div>` : ''}<h3>${esc(x.titulo)}</h3>${x.texto ? `<p>${esc(x.texto)}</p>` : ''}${expInfoHTML(x)}</div>
       </div>`).join('');
   }
   // Catálogo de pasteles, diseños y especiales
@@ -2367,6 +2374,37 @@ function elegirTalla(id, b){
   MERCH_TALLA[id] = b.dataset.t;
   b.parentElement.classList.remove('pide');
   b.parentElement.querySelectorAll('.talla').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+}
+/* ============ EXPERIENCIAS: "Aparta tu lugar" por WhatsApp ============ */
+function expCuando(x){
+  if(!x.fecha) return '';
+  const d = new Date(x.fecha + 'T12:00:00');
+  if(isNaN(d)) return '';
+  let t = new Intl.DateTimeFormat('es-MX', {weekday:'long', day:'numeric', month:'long'}).format(d);
+  if(x.hora){
+    const [h, m] = String(x.hora).split(':').map(Number);
+    if(!isNaN(h)) t += ' · ' + ((h % 12) || 12) + ':' + String(m || 0).padStart(2, '0') + (h < 12 ? ' a.m.' : ' p.m.');
+  }
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function expInfoHTML(x){
+  const cuando = expCuando(x), lug = x.lugares == null ? null : Number(x.lugares), lleno = lug === 0;
+  const info = [];
+  if(cuando) info.push(`<span>📅 ${esc(cuando)}</span>`);
+  if(x.precio != null && Number(x.precio) > 0) info.push(`<span>${merchPrecio(x.precio)} por persona</span>`);
+  if(lug != null) info.push(`<span class="ev-lug${lleno ? ' lleno' : ''}">${lleno ? 'Lleno' : lug === 1 ? 'Queda 1 lugar' : 'Quedan ' + lug + ' lugares'}</span>`);
+  return (info.length ? `<div class="ev-info">${info.join('')}</div>` : '') +
+    `<button type="button" class="ev-apartar" onclick="apartarExp(${Number(x.id)})">${lleno ? 'Avísame si se abre un lugar' : 'Aparta tu lugar'}</button>`;
+}
+function apartarExp(id){
+  const x = (CONT.exps || []).find(r => Number(r.id) === Number(id)); if(!x) return;
+  const nom = String(x.titulo).replace(/[*_~`]/g, '').trim(), cuando = expCuando(x);
+  const cual = `*${nom}*${cuando ? ' (' + cuando + ')' : ''}`;
+  let msg;
+  if(Number(x.lugares) === 0 && x.lugares != null) msg = `Hola! Vi en la página que ${cual} ya está lleno. ¿Me avisan si se libera un lugar?`;
+  else if(cuando) msg = `Hola! Quiero apartar un lugar para ${cual}. ¿Me dan informes?`;
+  else msg = `Hola! Me interesa ${cual}. ¿Qué fechas tienen disponibles para apartar mi lugar?`;
+  abrirWhatsapp(msg);
 }
 function pedirMerch(id){
   const x = merchVisibles().find(r => Number(r.id) === Number(id)); if(!x || !merchHay(x)) return;
