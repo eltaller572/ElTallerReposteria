@@ -360,7 +360,7 @@ var GRUPOS_TAB = [
   ['Merch',    [['merch','Merch',1]]],
   ['Página',   [['pagina','Textos y fotos',1],['experiencias','Experiencias',1],['apariencia','Apariencia',1]]],
   ['Resumen',  [['resumen','Resumen',1],['historial','Historial de cambios',1]]],
-  ['Ajustes',  [['equipo','Equipo',1],['sucursales','Sucursales',1]]]
+  ['Ajustes',  [['equipo','Equipo',1],['sucursales','Sucursales',1],['banco','Datos bancarios',1],['espacio','Espacio',1]]]
 ];
 function gruposVisibles(){
   return GRUPOS_TAB.map(function(g){ return [g[0], g[1].filter(function(t){ return S.admin || !t[2]; })]; })
@@ -372,7 +372,7 @@ function pintarBarra(){
   var who = $('who'), tabs = $('tabs'), tin = $('tabsIn');
   if(!S.user || !S.perfil || !S.perfil.activo){
     who.innerHTML = S.user ? '<button data-a="salir">Salir</button>' : '';
-    tabs.classList.add('hidden'); return;
+    tabs.classList.add('hidden'); if($('subBar')) $('subBar').classList.add('hidden'); return;
   }
   var selSuc = S.misSucs.length > 1
     ? '<label class="suc-sel"><span>Sucursal</span><select id="sucSel" aria-label="Sucursal en la que trabajas">' + S.misSucs.map(function(id){ return '<option value="' + esc(id) + '"' + (id === S.suc ? ' selected' : '') + '>' + esc(sucNombre(id)) + '</option>'; }).join('') + '</select></label>'
@@ -386,14 +386,18 @@ function pintarBarra(){
     var tieneLinea = g[1].some(function(t){ return t[0] === 'enlinea'; });
     var badge = (tieneLinea && S.nuevosEnLinea) ? ' <span class="nbadge" aria-label="' + S.nuevosEnLinea + ' nuevos">' + S.nuevosEnLinea + '</span>' : '';
     return '<button data-a="tab" data-t="' + destino + '" data-l="' + esc(g[0]) + '" class="' + (dentro ? 'on' : '') + '"' + (dentro ? ' aria-current="page"' : '') + '>' + esc(g[0]) + badge + '</button>'; }).join('');
-  var sub = $('subTabs');
-  if(!sub){ sub = document.createElement('div'); sub.id = 'subTabs'; sub.className = 'wrap sub'; tabs.appendChild(sub); }
+  var sub = $('subTabs'), bar = $('subBar');
+  if(!sub){   // sub-pestañas en su propia franja, debajo de la barra fija
+    bar = document.createElement('div'); bar.id = 'subBar'; bar.className = 'subbar hidden';
+    sub = document.createElement('div'); sub.id = 'subTabs'; sub.className = 'wrap'; bar.appendChild(sub);
+    tabs.parentNode.insertBefore(bar, tabs.nextSibling);
+  }
   if(actual && actual[1].length > 1){
     sub.innerHTML = actual[1].map(function(t){
       var badge = (t[0] === 'enlinea' && S.nuevosEnLinea) ? ' <span class="nbadge">' + S.nuevosEnLinea + '</span>' : '';
       return '<button data-a="tab" data-t="' + t[0] + '" data-l="' + esc(t[1]) + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + esc(t[1]) + badge + '</button>'; }).join('');
-    sub.classList.remove('hidden');
-  } else { sub.innerHTML = ''; sub.classList.add('hidden'); }
+    bar.classList.remove('hidden');
+  } else { sub.innerHTML = ''; bar.classList.add('hidden'); }
   var on = tin.querySelector('.on');   // en el celular, que el grupo actual siempre se vea
   if(on && (on.offsetLeft < tin.scrollLeft || on.offsetLeft + on.offsetWidth > tin.scrollLeft + tin.clientWidth)) tin.scrollLeft = Math.max(0, on.offsetLeft - 16);
   document.title = (S.nuevosEnLinea ? '(' + S.nuevosEnLinea + ') ' : '') + 'Panel · El Taller Repostería';
@@ -419,7 +423,8 @@ function pintar(){
       prev[el.id] = (el.type === 'checkbox') ? el.checked : el.value;
     });
   }
-  app.innerHTML = msgHTML() + (v ? v() : '');
+  var aviso = (S.admin && S.alertaEspacio && S.tab !== 'espacio') ? '<div class="msg err" role="status">' + esc(S.alertaEspacio) + '</div>' : '';
+  app.innerHTML = msgHTML() + aviso + (v ? v() : '');
   if(prev) Object.keys(prev).forEach(function(id){
     var el = document.getElementById(id); if(!el) return;
     if(el.type === 'checkbox') el.checked = prev[id]; else el.value = prev[id];
@@ -431,6 +436,7 @@ async function cargarTab(){
   var f = CARGAS[S.tab];
   try{ if(f) await f(); }catch(e){ fallo(e); }
   pintar();
+  if(S.admin && !S.espacioRev && window.__ET.revisarEspacio){ S.espacioRev = true; window.__ET.revisarEspacio(); }   // una vez por sesión
 }
 
 async function cargarCostosOk(){ S.costosOk = {}; }   // Costos se quitó del panel (los datos siguen guardados)
@@ -1423,11 +1429,15 @@ function vistaEnLinea(){
   h += '</div>';
   var act = S.pedl.filter(function(p){ return ['nuevo','preparando','listo'].indexOf(p.estado) >= 0; });
   if(!act.length) h += '<div class="box"><div class="empty">No hay pedidos pendientes. Cuando un cliente confirme desde el sitio, aparece aquí y suena un aviso.</div></div>';
-  [['nuevo','Nuevos'],['preparando','En preparación'],['listo','Listos para recoger']].forEach(function(g){
-    var ps = act.filter(function(p){ return p.estado === g[0]; });
-    if(!ps.length) return;
-    h += '<div class="box"><h3>' + g[1] + ' <span class="tag">' + ps.length + '</span></h3><div class="in pedl-lista">' + ps.map(tarjeta).join('') + '</div></div>';
-  });
+  if(act.length){   // en el iPad horizontal se ve como tablero de 3 columnas
+    h += '<div class="tablero">';
+    [['nuevo','Nuevos'],['preparando','En preparación'],['listo','Listos para recoger']].forEach(function(g){
+      var ps = act.filter(function(p){ return p.estado === g[0]; });
+      h += '<div class="col' + (ps.length ? '' : ' vacia') + '"><div class="box"><h3>' + g[1] + ' <span class="tag">' + ps.length + '</span></h3>' +
+        (ps.length ? '<div class="in pedl-lista">' + ps.map(tarjeta).join('') + '</div>' : '<div class="vacio">Sin pedidos aquí.</div>') + '</div></div>';
+    });
+    h += '</div>';
+  }
   var cer = S.pedl.filter(function(p){ return ['entregado','cancelado','vencido'].indexOf(p.estado) >= 0; });
   if(cer.length){
     h += '<div class="box"><h3>Cerrados hoy (' + cer.length + ')</h3><div class="scroll"><table><tr><th>Folio</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>' +
@@ -2139,6 +2149,172 @@ E.ACC_EXTRA.apQuitarFuente = function(b, correr){ return correr(b, function(){ r
 E.ACC_EXTRA.apPortNueva = function(b, correr){ return correr(b, function(){ return portNueva(b.getAttribute('data-s')); }, true); };
 E.ACC_EXTRA.apPortMover = function(b, correr){ return correr(null, function(){ return portMover(b.getAttribute('data-id'), b.getAttribute('data-d')); }, true); };
 E.ACC_EXTRA.apPortQuitar = function(b, correr){ return correr(b, function(){ return portQuitar(b.getAttribute('data-id')); }, true); };
+})();
+
+/* ================= Bloque 8: Espacio (solo Administrador) =================
+   Cuánto ocupan las fotos y letras y la base de datos (Supabase, plan gratis),
+   qué pesa más, dónde se usa cada foto y botón para borrar lo que ya no se usa. */
+(function(){
+'use strict';
+var E = window.__ET, sb = E.sb, S = E.S, esc = E.esc;
+var LIM_BD = 500 * 1024 * 1024, LIM_ARCH = 1024 * 1024 * 1024;
+function mb(b){ b = Number(b) || 0; return b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toLocaleString('es-MX', {maximumFractionDigits: b < 100 * 1048576 ? 1 : 0}) + ' MB'; }
+function gb(b){ return (b / 1073741824).toLocaleString('es-MX', {maximumFractionDigits: 1}) + ' GB'; }
+function nivel(p){ return p >= 90 ? ['r', 'Casi lleno'] : p >= 70 ? ['y', 'Ojo'] : ['g', 'Bien']; }
+function graceDias(ruta){ return ruta.indexOf('productos/dia/') === 0 ? 2 : 7; }
+async function cargarEspacio(){
+  var res = await Promise.all([sb.rpc('et_uso_espacio'), sb.rpc('et_fotos_donde')]);
+  if(res[0].error) throw res[0].error; if(res[1].error) throw res[1].error;
+  var donde = {}; (res[1].data || []).forEach(function(x){ (donde[x.ruta] = donde[x.ruta] || []).push(x.donde); });
+  var u = res[0].data || {}, arch = u.archivos || [];
+  S.esp = {r2: {limite: LIM_ARCH, archivos: arch, total: arch.reduce(function(s, a){ return s + Number(a.tam || 0); }, 0)}, donde: donde, bd: Number(u.bd) || 0};
+  revisarAlerta();
+}
+function revisarAlerta(){
+  if(!S.esp) return;
+  var p = Math.max(S.esp.r2.total / S.esp.r2.limite * 100, S.esp.bd / LIM_BD * 100);
+  S.alertaEspacio = p >= 80 ? 'El espacio va al ' + Math.round(p) + ' %. Revisa Ajustes → Espacio y borra lo que ya no se usa.' : '';
+}
+async function revisarEspacio(){ try{ await cargarEspacio(); if(S.alertaEspacio) E.pintar(); }catch(e){ /* sin aviso si no se pudo revisar */ } }
+function barra(usado, limite, titulo, detalle){
+  var p = limite ? usado / limite * 100 : 0, n = nivel(p);
+  return '<div class="kpi"><small>' + titulo + '</small><b>' + (p < 1 ? (p ? '<1' : '0') : Math.round(p)) + ' %</b>' +
+    '<div class="hbar" style="padding:6px 0"><div class="t"><div class="f" style="width:' + Math.max(p ? 1 : 0, Math.min(100, p)).toFixed(1) + '%"></div></div></div>' +
+    '<em>' + detalle + ' · <span class="tag ' + n[0] + '">' + n[1] + '</span></em></div>';
+}
+function mini(a){
+  if(/^fuentes\//.test(a.ruta)) return '<div class="ph" aria-hidden="true" style="font-size:20px">Aa</div>';
+  return '<div class="ph" aria-hidden="true" style="background-image:url(\'' + esc(E.fotoUrl(a.ruta.replace(/^productos\//, ''))) + '\')"></div>';
+}
+function nombre(ruta){
+  var m = /^productos\/(dia|menu|sitio)\//.exec(ruta);
+  return m ? ({dia: 'Foto del menú del día', menu: 'Foto del menú', sitio: 'Foto de la página'})[m[1]] : 'Letra subida';
+}
+function vistaEspacio(){
+  var h = '<h2 style="margin-bottom:6px">Espacio</h2><p style="margin:0 0 12px;color:#5c4f4c">Fotos y letras ocupan el almacenamiento (1 GB gratis); pedidos, menú y textos, la base de datos (500 MB gratis). Lo que ya no se usa se borra solo cada mañana: las fotos del día a los 2 días y lo demás a los 7.</p>';
+  if(!S.esp) return h + '<div class="box"><div class="empty">No se pudo leer el espacio. Intenta otra vez en un momento.</div></div>';
+  var arch = S.esp.r2.archivos || [], d = S.esp.donde;
+  var sinUso = arch.filter(function(a){ return !d[a.ruta]; }), pesoSin = sinUso.reduce(function(s, a){ return s + a.tam; }, 0);
+  h += '<div class="kpis">' +
+    barra(S.esp.r2.total, S.esp.r2.limite, 'Fotos y letras', mb(S.esp.r2.total) + ' de ' + gb(S.esp.r2.limite)) +
+    barra(S.esp.bd, LIM_BD, 'Base de datos', mb(S.esp.bd) + ' de 500 MB') +
+    '<div class="kpi"><small>Archivos</small><b>' + arch.length + '</b><em>' + sinUso.length + ' sin uso · ' + mb(pesoSin) + '</em></div></div>';
+  h += '<div class="box"><h3>Fotos y letras sin uso (' + sinUso.length + ')</h3>';
+  if(!sinUso.length) h += '<div class="empty">Todo lo que está guardado se usa en la página.</div>';
+  else {
+    h += '<div class="in" style="padding-top:6px"><button class="btn-o btn-s" data-a="abrir" data-k="espTodo">Borrar las ' + sinUso.length + ' sin uso (' + mb(pesoSin) + ')</button></div>';
+    if(S.abierto === 'espTodo') h += '<div class="inline">¿Borrar <b>' + sinUso.length + '</b> archivos que ya no se usan? No se puede deshacer, pero ninguno sale en la página.<div class="acts"><button class="btn-o" data-a="cerrar">Volver</button><button class="btn-r" data-a="espBorrarTodo">Sí, borrar</button></div></div>';
+    sinUso.slice().sort(function(a, b){ return b.tam - a.tam; }).slice(0, 60).forEach(function(a){
+      var dias = Math.max(0, graceDias(a.ruta) - Math.floor((Date.now() - Date.parse(a.subido)) / 86400000));
+      h += '<div class="row">' + mini(a) + '<div class="nm"><b>' + nombre(a.ruta) + ' · ' + mb(a.tam) + '</b><small>Subida ' + esc(E.fechaHoraMX(a.subido)) + '</small><small>' + (dias ? 'Se borra sola en ' + dias + (dias === 1 ? ' día' : ' días') : 'Se borra sola mañana temprano') + '</small></div>' +
+        '<div class="ctl"><button class="btn-o btn-s" data-a="espBorrar" data-r="' + esc(a.ruta) + '">Borrar</button></div></div>';
+    });
+  }
+  h += '</div>';
+  var top = arch.slice().sort(function(a, b){ return b.tam - a.tam; }).slice(0, 15);
+  h += '<div class="box"><h3>Lo que más pesa</h3>' + (top.length ? top.map(function(a){
+    var u = d[a.ruta];
+    return '<div class="row">' + mini(a) + '<div class="nm"><b>' + mb(a.tam) + ' · ' + nombre(a.ruta) + '</b><small>' + (u ? esc(u.slice(0, 3).join(' · ')) + (u.length > 3 ? ' y ' + (u.length - 3) + ' más' : '') : 'No sale en la página') + '</small></div>' +
+      (u ? '<span class="tag y">En uso</span>' : '<span class="tag g">Sin uso</span>') + '</div>'; }).join('') : '<div class="empty">Todavía no hay fotos subidas desde el panel.</div>') + '</div>';
+  return h;
+}
+async function quitar(ruta){
+  if(S.esp && S.esp.donde[ruta]) throw new Error('Esa foto se está usando en la página.');
+  var i = ruta.indexOf('/'), r = await sb.storage.from(ruta.slice(0, i)).remove([ruta.slice(i + 1)]);
+  if(r.error) throw r.error;
+  if(!r.data || !r.data.length) throw new Error('No se pudo borrar ese archivo.');
+}
+async function borrarUna(ruta){
+  await quitar(ruta);
+  E.ok('Archivo borrado.'); await cargarEspacio();
+}
+async function borrarTodo(){
+  var d = S.esp.donde, lista = (S.esp.r2.archivos || []).filter(function(a){ return !d[a.ruta]; }), n = 0, fallas = 0;
+  for(var i = 0; i < lista.length; i++){ try{ await quitar(lista[i].ruta); n++; }catch(e){ fallas++; } }
+  S.abierto = null; E.ok('Se borraron ' + n + ' archivos' + (fallas ? ' (' + fallas + ' no se pudieron: ya se usan o falló la conexión)' : '') + '.');
+  await cargarEspacio();
+}
+E.VISTAS.espacio = vistaEspacio; E.CARGAS.espacio = cargarEspacio; E.revisarEspacio = revisarEspacio;
+E.ACC_EXTRA = E.ACC_EXTRA || {};
+E.ACC_EXTRA.espBorrar = function(b, correr){ return correr(b, function(){ return borrarUna(b.getAttribute('data-r')); }, true); };
+E.ACC_EXTRA.espBorrarTodo = function(b, correr){ return correr(b, borrarTodo, true); };
+})();
+
+/* ================= Bloque 9: Datos bancarios (solo Administrador) =================
+   Una cuenta por sucursal. El cliente solo los ve al pagar por transferencia, con su pedido. */
+(function(){
+'use strict';
+var E = window.__ET, sb = E.sb, S = E.S, esc = E.esc, val = E.val;
+var BANCOS = ['BBVA','Banorte','Santander','Banamex','HSBC','Scotiabank','Inbursa','Banco Azteca','BanCoppel','Banregio','Afirme','Hey Banco','Nu','Mercado Pago','Spin by OXXO','Klar','Stori'];
+async function cargarBanco(){
+  await E.cargarSucursales();
+  var r = await sb.from('sucursal_banco').select('*'); if(r.error) throw r.error;
+  S.banco = {}; (r.data || []).forEach(function(b){ S.banco[b.sucursal] = b; });
+}
+function soloDigitos(v){ return String(v || '').replace(/\D/g, ''); }
+function clabeOk(c){   // dígito verificador de la CLABE (pesos 3, 7, 1)
+  if(!/^\d{18}$/.test(c)) return false;
+  var p = [3, 7, 1], s = 0; for(var i = 0; i < 17; i++) s += (Number(c[i]) * p[i % 3]) % 10;
+  return (10 - s % 10) % 10 === Number(c[17]);
+}
+function tarjetaOk(t){   // algoritmo de Luhn
+  if(!/^\d{16}$/.test(t)) return false;
+  var s = 0; for(var i = 0; i < 16; i++){ var d = Number(t[15 - i]); if(i % 2){ d *= 2; if(d > 9) d -= 9; } s += d; }
+  return s % 10 === 0;
+}
+function ultimos(n){ return '•••• ' + String(n).slice(-4); }
+function respaldo(){ for(var i = 0; i < S.sucs.length; i++){ if(S.banco[S.sucs[i].id]) return S.sucs[i]; } return null; }
+function formBanco(s, b, k){
+  b = b || {};
+  return '<div class="inline"><datalist id="bkLista">' + BANCOS.map(function(x){ return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' +
+    '<div class="grid2"><div class="fld"><label for="bkB' + k + '">Banco</label><input id="bkB' + k + '" type="text" list="bkLista" maxlength="40" value="' + esc(b.banco) + '" autocomplete="off"></div>' +
+    '<div class="fld"><label for="bkT' + k + '">A nombre de (titular)</label><input id="bkT' + k + '" type="text" maxlength="80" value="' + esc(b.titular) + '" autocomplete="off"></div></div>' +
+    '<div class="grid2"><div class="fld"><label for="bkC' + k + '">CLABE (18 dígitos)</label><input id="bkC' + k + '" type="text" inputmode="numeric" maxlength="22" value="' + esc(b.clabe) + '" autocomplete="off"></div>' +
+    '<div class="fld"><label for="bkN' + k + '">Número de tarjeta (16 dígitos, opcional)</label><input id="bkN' + k + '" type="text" inputmode="numeric" maxlength="22" value="' + esc(b.tarjeta) + '" autocomplete="off"></div></div>' +
+    '<div class="fld"><div class="note">Pon al menos la CLABE o la tarjeta. Revisamos que los números estén completos y bien escritos.</div></div>' +
+    '<div class="acts"><button class="btn-o" data-a="cerrar">Cancelar</button><button class="btn-r" data-a="bkGuardar" data-s="' + esc(s.id) + '" data-k="' + k + '">Guardar datos</button></div></div>';
+}
+function vistaBanco(){
+  var h = '<h2 style="margin-bottom:6px">Datos bancarios</h2><p style="margin:0 0 12px;color:#5c4f4c">Cuando un cliente elige pagar por transferencia, al confirmar su pedido ve estos datos con el total y su folio como concepto, y un botón para mandar el comprobante por WhatsApp a la sucursal. No se muestran a nadie más.</p>';
+  if(!S.banco) return h + '<div class="box"><div class="empty">Cargando…</div></div>';
+  var r = respaldo();
+  h += '<div class="box">';
+  S.sucs.forEach(function(s, k){
+    var b = S.banco[s.id];
+    var det = b ? esc(b.banco) + ' · ' + esc(b.titular) + (b.clabe ? ' · CLABE ' + ultimos(b.clabe) : '') + (b.tarjeta ? ' · Tarjeta ' + ultimos(b.tarjeta) : '')
+      : (r ? 'Sin datos propios: se muestran los de ' + esc(r.nombre) + '.' : 'Sin datos: los clientes tendrán que pedirlos por WhatsApp.');
+    h += '<div class="row"><div class="nm"><b>' + esc(s.nombre) + '</b><small>' + det + '</small></div>' +
+      '<span class="tag ' + (b ? 'y' : 'g') + '">' + (b ? 'Con datos' : 'Sin datos') + '</span>' +
+      '<div class="ctl"><button class="btn-p btn-s" data-a="abrir" data-k="bkE:' + k + '">' + (b ? 'Editar' : 'Agregar datos') + '</button>' +
+      (b ? '<button class="btn-o btn-s" data-a="abrir" data-k="bkQ:' + k + '">Quitar</button>' : '') + '</div>';
+    if(S.abierto === 'bkE:' + k) h += formBanco(s, b, k);
+    if(S.abierto === 'bkQ:' + k) h += '<div class="inline">¿Quitar los datos bancarios de <b>' + esc(s.nombre) + '</b>?' + (r && r.id !== s.id ? '' : ' Los clientes de esta sucursal tendrán que pedirlos por WhatsApp.') +
+      '<div class="acts"><button class="btn-o" data-a="cerrar">Volver</button><button class="btn-r" data-a="bkQuitar" data-s="' + esc(s.id) + '">Sí, quitar</button></div></div>';
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+async function guardarBanco(suc, k){
+  var banco = val('bkB' + k).replace(/\s+/g, ' ').trim(), titular = val('bkT' + k).replace(/\s+/g, ' ').trim();
+  var clabe = soloDigitos(val('bkC' + k)), tarjeta = soloDigitos(val('bkN' + k));
+  if(banco.length < 2) throw new Error('Escribe el banco.');
+  if(titular.length < 3) throw new Error('Escribe a nombre de quién está la cuenta.');
+  if(!clabe && !tarjeta) throw new Error('Pon la CLABE o el número de tarjeta.');
+  if(clabe && !clabeOk(clabe)) throw new Error('La CLABE no es válida: deben ser 18 dígitos. Revísala, puede tener un número cambiado.');
+  if(tarjeta && !tarjetaOk(tarjeta)) throw new Error('El número de tarjeta no es válido: deben ser 16 dígitos. Revísalo.');
+  var r = await sb.from('sucursal_banco').upsert({sucursal: suc, banco: banco, titular: titular, clabe: clabe || null, tarjeta: tarjeta || null, actualizado: new Date().toISOString()}, {onConflict: 'sucursal'});
+  if(r.error) throw r.error;
+  S.abierto = null; E.ok('Datos bancarios guardados para ' + E.sucNombre(suc) + '.');
+}
+async function quitarBanco(suc){
+  var r = await sb.from('sucursal_banco').delete().eq('sucursal', suc); if(r.error) throw r.error;
+  S.abierto = null; E.ok('Se quitaron los datos bancarios de ' + E.sucNombre(suc) + '.');
+}
+E.VISTAS.banco = vistaBanco; E.CARGAS.banco = cargarBanco;
+E.ACC_EXTRA = E.ACC_EXTRA || {};
+E.ACC_EXTRA.bkGuardar = function(b, correr){ return correr(b, function(){ return guardarBanco(b.getAttribute('data-s'), b.getAttribute('data-k')); }, true); };
+E.ACC_EXTRA.bkQuitar = function(b, correr){ return correr(b, function(){ return quitarBanco(b.getAttribute('data-s')); }, true); };
+E.bancoValida = {clabe: clabeOk, tarjeta: tarjetaOk};
 })();
 
 /* ================= Bloque 4: eventos ================= */

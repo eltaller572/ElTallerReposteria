@@ -144,6 +144,17 @@
   .b-pron{ display:inline-block; background:var(--amarillo); border:1px solid var(--tinta); font-size:11px; font-weight:700; padding:1px 6px; margin-left:4px; }
   .b-err{ color:#8f1c21; font-weight:700; font-size:13px; min-height:18px; margin-top:8px; }
   .b-ok{ background:var(--amarillo); border:2px solid var(--tinta); padding:16px; }
+  .banco{ background:var(--amarillo); border:2px solid var(--tinta); box-shadow:3px 3px 0 var(--tinta); padding:14px 16px; margin-top:12px; }
+  .banco h3{ font-size:18px; margin:0 0 4px; }
+  .banco .monto{ font-family:var(--f-tit); font-size:28px; color:var(--rojo); margin:2px 0 10px; }
+  .banco-dato{ display:flex; align-items:center; gap:10px; border-top:1.5px solid rgba(36,16,16,.15); padding:9px 0; }
+  .banco-dato span{ flex:1; min-width:0; font-size:12px; color:var(--gris); text-transform:uppercase; letter-spacing:.6px; }
+  .banco-dato b{ display:block; font-size:16px; color:var(--tinta); text-transform:none; letter-spacing:0; overflow-wrap:anywhere; }
+  .banco-dato .num{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:15px; letter-spacing:.3px; }
+  .banco-dato button{ flex:0 0 auto; min-height:40px; padding:0 12px; border:2px solid var(--tinta); background:var(--rosa); color:var(--tinta); font:700 12px/1 var(--f-txt); text-transform:uppercase; letter-spacing:.6px; cursor:pointer; touch-action:manipulation; }
+  .banco-dato button:active{ transform:translate(1px,1px); }
+  .banco ol{ margin:10px 0 0; padding-left:18px; font-size:13px; }
+  .banco ol li{ margin:3px 0; }
   .b-ok .folio{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:26px; letter-spacing:2px; display:block; margin:6px 0; }
   .b-aviso{ background:var(--rosa-suave); border-left:4px solid var(--rojo); padding:10px 12px; font-size:13px; margin:10px 0; }
   .add-btns{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
@@ -719,7 +730,7 @@
   @keyframes mpLatido{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
   @media (prefers-reduced-motion: reduce){ .mp-chip .dot{ animation:none; } }
   .mp-link{ display:block; width:100%; margin:0 0 10px; padding:10px 12px; background:var(--amarillo); border:2px solid var(--tinta); font-weight:700; font-size:14px; text-align:left; color:var(--tinta); }
-  .mp-card{ border:2px solid var(--tinta); background:#fff; margin:12px 0; box-shadow:3px 3px 0 var(--tinta); }
+  .mp-card{ border:2px solid var(--tinta); background:var(--amarillo); margin:12px 0; box-shadow:3px 3px 0 var(--tinta); }
   .mp-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:12px 14px; background:var(--amarillo); border-bottom:2px solid var(--tinta); }
   .mp-head .folio{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:20px; letter-spacing:1px; font-weight:700; }
   .mp-head small{ display:block; font-size:12px; color:var(--gris); }
@@ -1868,8 +1879,9 @@ function pintarBolsa(){
   if(pedidoHecho){
     h += `<div class="b-ok" role="status"><h3 style="margin-bottom:4px">¡Pedido recibido!</h3><span>Tu número de pedido:</span><span class="folio">${esc(pedidoHecho.folio)}</span>
       <p style="margin:0 0 8px">Te mandamos un WhatsApp cuando tu pedido esté listo para recoger en <b>${esc(s.nombre || '')}</b>. Total <b>${dinero(pedidoHecho.total)}</b>${pedidoHecho.pago === 'transferencia' ? ', por transferencia.' : ', pagas al recoger.'}</p>
-      <p style="margin:0;font-size:13px">${pedidoHecho.pago === 'transferencia' ? 'Toca el botón para pedir los datos bancarios por WhatsApp.' : 'Guarda tu número. Si necesitas cambiar algo, escríbenos por WhatsApp.'}</p></div>
-      <button class="add-btn" style="width:100%;margin-top:12px" onclick="avisarPedido()">${pedidoHecho.pago === 'transferencia' ? 'Pedir datos bancarios por WhatsApp' : 'Mandar mi pedido por WhatsApp'}</button>
+      <p style="margin:0;font-size:13px">${pedidoHecho.pago !== 'transferencia' ? 'Guarda tu número. Si necesitas cambiar algo, escríbenos por WhatsApp.' : pedidoHecho.banco ? 'Abajo están los datos para transferir.' : pedidoHecho.banco === undefined ? 'Cargando los datos para transferir…' : 'Toca el botón para pedir los datos bancarios por WhatsApp.'}</p></div>
+      ${pedidoHecho.pago === 'transferencia' && pedidoHecho.banco ? bancoHTML(pedidoHecho.banco, 'comprobanteHecho()') : ''}
+      ${pedidoHecho.pago === 'transferencia' && pedidoHecho.banco !== null ? '' : `<button class="add-btn" style="width:100%;margin-top:12px" onclick="avisarPedido()">${pedidoHecho.pago === 'transferencia' ? 'Pedir datos bancarios por WhatsApp' : 'Mandar mi pedido por WhatsApp'}</button>`}
       <button class="add-btn y" style="width:100%;margin-top:8px" onclick="abrirMisPedidos()">Ver cómo va mi pedido</button>
       <button class="add-btn y" style="width:100%;margin-top:8px" onclick="cerrarBolsa()">Seguir viendo el menú</button>`;
     el.innerHTML = h; return;
@@ -1898,7 +1910,7 @@ function pintarBolsa(){
     <div class="b-fld"><label for="bTel">WhatsApp (10 dígitos)</label><input id="bTel" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel"></div>
     <div class="b-fld"><label>Forma de pago</label>
       <label class="b-pago"><input type="radio" name="bPago" value="tienda" checked><span><b>Pagar al recoger</b><small>Efectivo o tarjeta en la tienda</small></span></label>
-      <label class="b-pago"><input type="radio" name="bPago" value="transferencia"><span><b>Transferencia</b><small>Solicita los datos bancarios por WhatsApp</small></span></label></div>
+      <label class="b-pago"><input type="radio" name="bPago" value="transferencia"><span><b>Transferencia</b><small>Al confirmar te mostramos los datos para transferir</small></span></label></div>
     <label class="b-acepto"><input type="checkbox" id="bAcepto"> <span>Acepto los <a href="#" onclick="cerrarBolsa();goPage('terminos');return false;">Términos y condiciones</a> y el <a href="#" onclick="cerrarBolsa();goPage('privacidad');return false;">Aviso de privacidad</a>.</span></label>
     <div class="b-err" id="bErr" role="alert"></div>
     <button class="add-btn" id="bOk" style="width:100%;margin-top:6px;min-height:52px;font-size:16px" onclick="confirmarPedido()">${BOLSA_SVG} Confirmar pedido · ${dinero(totalBolsa())}</button>
@@ -1933,6 +1945,11 @@ async function confirmarPedido(){
     pedidoHecho = {folio:x.folio, total:Number(x.total), pago, nombre:nom, detalle: bolsa.map(l => { const i = lineaInfo(l); return i ? l.cantidad + ' × ' + i.p.nombre + (l.tamano ? (l.tamano === 'g' ? ' (grande)' : ' (chico)') : '') : ''; }).filter(Boolean)};
     bolsa = []; guardarBolsa(); pintarContador(); pintarBolsa();
     cargarDatosReales();
+    if(pago === 'transferencia'){   // datos para transferir de la sucursal (solo los ve quien hizo el pedido)
+      const hecho = pedidoHecho;
+      hecho.banco = await pedirBanco({p_token: x.token});
+      if(pedidoHecho === hecho && !mpVista && document.getElementById('bolsaVelo').classList.contains('on')) pintarBolsa();
+    }
   }catch(err){
     const m = (err && err.message) || '';
     e.textContent = /tiempo|fetch|network/i.test(m) ? 'No hay conexión. Revisa tu internet e inténtalo de nuevo.' : (m.replace(/^.*?ERROR:\s*/, '') || 'No pudimos enviar tu pedido. Inténtalo de nuevo.');
@@ -1945,6 +1962,35 @@ function avisarPedido(){
   const s = sucDatos() || {};
   const transf = pedidoHecho.pago === 'transferencia';
   abrirWhatsapp(`Hola! Hice el pedido *${pedidoHecho.folio}* desde la página para recoger en ${s.nombre || ''}.\n${pedidoHecho.detalle.join('\n')}\nTotal ${dinero(pedidoHecho.total)}. ${transf ? 'Voy a pagar por transferencia, ¿me pasan los datos bancarios?' : 'Pago al recoger.'} A nombre de ${pedidoHecho.nombre}.`);
+}
+/* ---------- Transferencia: datos bancarios y comprobante por WhatsApp ---------- */
+async function pedirBanco(args){
+  try{ const r = await conLimite(SB.rpc('et_datos_banco', args), 12000); if(r.error) throw r.error; return r.data || null; }
+  catch(e){ return null; }
+}
+function agrupar(n, cada){ return String(n).replace(new RegExp('(\\d{' + cada + '})(?=\\d)', 'g'), '$1 '); }
+function bancoHTML(d, accionComprobante){
+  const fila = (t, v, clase, copia) => `<div class="banco-dato"><span>${t}<b class="${clase || ''}">${esc(v)}</b></span>${copia ? `<button type="button" onclick="copiar('${copia}', '${t}')">Copiar</button>` : ''}</div>`;
+  return `<div class="banco"><h3>Datos para transferir</h3><div class="monto">${dinero(d.total)}</div>` +
+    fila('Banco', d.banco) + fila('A nombre de', d.titular) +
+    (d.clabe ? fila('CLABE', agrupar(d.clabe, 4), 'num', d.clabe) : '') +
+    (d.tarjeta ? fila('Tarjeta', agrupar(d.tarjeta, 4), 'num', d.tarjeta) : '') +
+    fila('Concepto', d.folio, 'num', d.folio) +
+    `<ol><li>Transfiere <b>${dinero(d.total)}</b> y pon <b>${esc(d.folio)}</b> en el concepto.</li><li>Toma captura del comprobante.</li><li>Mándanoslo por WhatsApp con el botón de abajo y adjunta la captura.</li></ol>
+    <button class="add-btn" style="width:100%;margin-top:12px" onclick="${accionComprobante}">Mandar comprobante por WhatsApp</button></div>`;
+}
+function copiar(txt, que){
+  const ok = () => showToast(que + ' copiada');
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, () => copiarViejo(txt) && ok());
+  else if(copiarViejo(txt)) ok();
+}
+function copiarViejo(txt){
+  const t = document.createElement('textarea'); t.value = txt; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(e){} t.remove(); return ok;
+}
+function comprobanteHecho(){
+  if(!pedidoHecho) return;
+  abrirWhatsapp(`Hola! Te mando el comprobante de la transferencia de mi pedido *${pedidoHecho.folio}* por ${dinero(pedidoHecho.total)}, a nombre de ${pedidoHecho.nombre}. Adjunto la captura.`);
 }
 document.addEventListener('keydown', ev => {
   if(ev.key === 'Escape'){ if(document.getElementById('bolsaVelo').classList.contains('on')) cerrarBolsa(); else cerrarSucursal(); }
@@ -2428,7 +2474,12 @@ cargarContenido();
 /* ============ MI PEDIDO: el cliente ve cómo va su pedido ============ */
 const MP_EST = {nuevo:'Recibido', preparando:'En preparación', listo:'Listo para recoger', entregado:'Entregado', cancelado:'Cancelado', vencido:'Cancelado'};
 const MP_ACTIVOS = ['nuevo', 'preparando', 'listo'];
-let misPedidos = [], mpDatos = [], mpTimer = null, mpVista = false, mpConfirmar = null, mpBuscado = null, mpErr = '';
+let misPedidos = [], mpDatos = [], mpTimer = null, mpVista = false, mpConfirmar = null, mpBuscado = null, mpErr = '', mpBanco = {};
+async function mpVerBanco(k){
+  const p = mpLista()[k]; if(!p) return;
+  mpBanco[p.folio] = await pedirBanco(p.token ? {p_token: p.token} : {p_folio: p.folio, p_telefono: p.tel || ''});
+  pintarMisPedidos();
+}
 function mpLeer(){
   try{
     const a = JSON.parse(leer('et_mis_pedidos') || '[]'), lim = Date.now() - 3 * 864e5;
@@ -2507,7 +2558,12 @@ function mpTarjeta(p, k){
     <div class="mp-tot"><span>Total${p.pago === 'transferencia' ? ' · transferencia' : ' · pagas al recoger'}</span><span>${dinero(p.total)}</span></div><div class="mp-acts">`;
   if(activo){
     h += `<button class="add-btn" onclick="mpWhats(${k}, 'agregar')">Agregar algo o escribir a la sucursal</button>`;
-    if(p.pago === 'transferencia') h += `<button class="add-btn y" onclick="mpWhats(${k}, 'banco')">Pedir datos bancarios por WhatsApp</button>`;
+    if(p.pago === 'transferencia'){
+      const d = mpBanco[p.folio];
+      if(d) h += bancoHTML(d, `mpWhats(${k}, 'comprobante')`);
+      else if(d === null) h += `<button class="add-btn y" onclick="mpWhats(${k}, 'banco')">Pedir datos bancarios por WhatsApp</button>`;
+      else h += `<button class="add-btn y" onclick="mpVerBanco(${k})">Ver datos para transferir</button>`;
+    }
     if(p.estado === 'nuevo' && p.token){
       if(mpConfirmar === p.token) h += `<div class="mp-conf">¿Seguro que quieres cancelar el pedido ${esc(p.folio)}?<div class="fila"><button class="add-btn y" onclick="mpConfirmar=null;pintarMisPedidos()">No</button><button class="add-btn" onclick="mpCancelar(${k})">Sí, cancelar</button></div></div>`;
       else h += `<span class="wa-link" style="display:block;text-align:center;font-size:13px;text-decoration:underline;cursor:pointer;color:var(--gris)" onclick="mpConfirmar=mpLista()[${k}].token;pintarMisPedidos()">Cancelar pedido</span>`;
@@ -2535,7 +2591,9 @@ function mpWhats(k, tipo){
   const p = mpLista()[k]; if(!p) return;
   const num = p.whatsapp || WHATSAPP_GENERAL;
   const suc = p.sucursal_nombre || '';
-  const txt = tipo === 'banco'
+  const txt = tipo === 'comprobante'
+    ? `Hola! Te mando el comprobante de la transferencia de mi pedido *${p.folio}* en ${suc} por ${dinero(p.total)}. Adjunto la captura.`
+    : tipo === 'banco'
     ? `Hola! Hice el pedido *${p.folio}* en ${suc} por ${dinero(p.total)} y voy a pagar por transferencia. ¿Me pasan los datos bancarios?`
     : `Hola! Tengo el pedido *${p.folio}* en ${suc}. Quisiera agregar o cambiar: `;
   if(!p.whatsapp) showToast('Esta sucursal aún no tiene WhatsApp: te atiende ' + sucGeneralNombre() + '.');
@@ -2571,7 +2629,7 @@ async function mpBuscar(){
     if(r.error) throw r.error;
     const d = r.data;
     if(!d){ mpErr = 'No encontramos ese pedido. Revisa el número y el WhatsApp.'; }
-    else mpBuscado = {token:null, folio:d.folio, estado:d.estado, total:d.total, pago:d.pago, sucursal:d.sucursal, sucursal_nombre:d.sucursal_nombre, whatsapp:d.whatsapp, creado:d.creado,
+    else mpBuscado = {token:null, tel:t, folio:d.folio, estado:d.estado, total:d.total, pago:d.pago, sucursal:d.sucursal, sucursal_nombre:d.sucursal_nombre, whatsapp:d.whatsapp, creado:d.creado,
       items:(d.items || []).map(i => ({n:i.nombre, c:i.cantidad, t:i.tamano}))};
   }catch(e){ mpErr = 'No pudimos buscar tu pedido. Revisa tu conexión.'; }
   pintarMisPedidos();
